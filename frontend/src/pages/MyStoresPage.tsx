@@ -1,0 +1,237 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Search, Pencil, MapPin } from 'lucide-react'
+import { meApi, type MyProfile } from '../api/me'
+import { useStoreStore } from '../store/storeStore'
+import { confirmDialog } from '../store/confirmStore'
+import { toast } from '../store/toastStore'
+
+const inputClass =
+  'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-content placeholder:text-content-subtle focus:border-primary focus:outline-none'
+
+const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
+
+// 근무자의 내 매장 화면
+//  - 연동된 매장: 매장별 내 프로필 (이름·포지션은 직접 수정, 시급·입사일은 사장만)
+//  - 승인 대기: 보낸 연동 요청 (취소 가능)
+//  - 매장 찾기: 매장명으로 검색 → 주소로 구분해 연동 요청
+export default function MyStoresPage() {
+  const qc = useQueryClient()
+  const fetchStores = useStoreStore((s) => s.fetchStores)
+
+  const { data: profiles = [] } = useQuery({ queryKey: ['myProfiles'], queryFn: () => meApi.profiles() })
+  const { data: requests = [] } = useQuery({ queryKey: ['myJoinRequests'], queryFn: () => meApi.joinRequests() })
+
+  // 승인되면 헤더 매장 목록에도 나타나도록, 연동 매장 수가 바뀌면 다시 불러옴
+  useEffect(() => {
+    fetchStores('EMPLOYEE')
+  }, [profiles.length, fetchStores])
+
+  // ---- 매장 찾기 ----
+  const [query, setQuery] = useState('')
+  const [submitted, setSubmitted] = useState('')
+  const { data: results = [], isFetching } = useQuery({
+    queryKey: ['storeSearch', submitted],
+    queryFn: () => meApi.searchStores(submitted),
+    enabled: submitted !== '',
+  })
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['myJoinRequests'] })
+    qc.invalidateQueries({ queryKey: ['storeSearch'] })
+  }
+  const requestM = useMutation({
+    mutationFn: (storeId: number) => meApi.requestJoin(storeId),
+    onSuccess: () => {
+      refresh()
+      toast('연동을 요청했습니다. 사장님이 승인하면 매장이 열립니다.', 'success')
+    },
+  })
+  const cancelM = useMutation({
+    mutationFn: (id: number) => meApi.cancelJoinRequest(id),
+    onSuccess: refresh,
+  })
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      {/* 연동된 매장 */}
+      <section>
+        <h3 className="mb-2 text-sm font-semibold text-content">내 매장</h3>
+        {profiles.length === 0 ? (
+          <p className="text-sm text-content-muted">연동된 매장이 없습니다. 아래에서 매장을 찾아 연동을 요청하세요.</p>
+        ) : (
+          <ul className="space-y-2">
+            {profiles.map((p) => (
+              <ProfileCard key={p.employeeId} profile={p} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* 승인 대기 */}
+      {requests.length > 0 && (
+        <section>
+          <h3 className="mb-2 text-sm font-semibold text-content">승인 대기</h3>
+          <ul className="space-y-2">
+            {requests.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-content">{r.storeName}</p>
+                  {r.storeAddress && <p className="truncate text-xs text-content-muted">{r.storeAddress}</p>}
+                </div>
+                <span className="shrink-0 text-xs text-warning">승인 대기</span>
+                <button
+                  onClick={async () => {
+                    if (await confirmDialog({ message: `${r.storeName} 연동 요청을 취소할까요?`, confirmText: '요청 취소' }))
+                      cancelM.mutate(r.id)
+                  }}
+                  className="shrink-0 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-danger"
+                >
+                  취소
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* 매장 찾기 */}
+      <section>
+        <h3 className="mb-2 text-sm font-semibold text-content">매장 찾기</h3>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            setSubmitted(query.trim())
+          }}
+          className="flex gap-2"
+        >
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="매장 이름"
+            className={inputClass}
+          />
+          <button
+            type="submit"
+            disabled={!query.trim()}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-40"
+          >
+            <Search size={15} /> 검색
+          </button>
+        </form>
+
+        {submitted !== '' && (
+          <div className="mt-3">
+            {isFetching ? (
+              <p className="text-sm text-content-muted">찾는 중...</p>
+            ) : results.length === 0 ? (
+              <p className="text-sm text-content-muted">'{submitted}'(으)로 찾은 매장이 없습니다.</p>
+            ) : (
+              <ul className="space-y-2">
+                {results.map((s) => (
+                  <li key={s.storeId} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-content">{s.name}</p>
+                      <p className="flex items-center gap-1 truncate text-xs text-content-muted">
+                        <MapPin size={12} className="shrink-0" />
+                        {s.address ?? '주소 미등록'}
+                      </p>
+                    </div>
+                    {s.state === 'NONE' ? (
+                      <button
+                        onClick={() => requestM.mutate(s.storeId)}
+                        disabled={requestM.isPending}
+                        className="shrink-0 rounded-md bg-primary px-3 py-1 text-xs font-medium text-white hover:bg-primary-hover disabled:opacity-40"
+                      >
+                        연동 요청
+                      </button>
+                    ) : (
+                      <span className="shrink-0 text-xs text-content-subtle">
+                        {s.state === 'REQUESTED' ? '승인 대기' : '연동됨'}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+// 매장별 내 프로필. 이름·포지션만 직접 수정
+function ProfileCard({ profile: p }: { profile: MyProfile }) {
+  const qc = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(p.name)
+  const [position, setPosition] = useState(p.position ?? '')
+
+  const saveM = useMutation({
+    mutationFn: () => meApi.updateProfile(p.employeeId, { name: name.trim(), position: position.trim() || null }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['myProfiles'] })
+      // 근무표·멤버 목록에 보이는 이름도 바뀜
+      qc.invalidateQueries({ queryKey: ['members'] })
+      qc.invalidateQueries({ queryKey: ['shifts'] })
+      qc.invalidateQueries({ queryKey: ['myShifts'] })
+      setEditing(false)
+    },
+  })
+
+  return (
+    <li className="rounded-lg border border-border bg-surface px-4 py-3">
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-medium text-content">{p.storeName}</span>
+        {p.storeAddress && <span className="truncate text-xs text-content-muted">{p.storeAddress}</span>}
+        {!editing && (
+          <button
+            onClick={() => {
+              setName(p.name)
+              setPosition(p.position ?? '')
+              setEditing(true)
+            }}
+            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-content"
+          >
+            <Pencil size={12} /> 수정
+          </button>
+        )}
+      </div>
+
+      {editing ? (
+        <div className="mt-2 space-y-2">
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="이름" className={inputClass} />
+          <input
+            value={position}
+            onChange={(e) => setPosition(e.target.value)}
+            placeholder="포지션 (홀 / 주방 등)"
+            className={inputClass}
+          />
+          <div className="flex gap-2">
+            <button
+              onClick={() => setEditing(false)}
+              className="flex-1 rounded-lg border border-border py-2 text-sm text-content-muted hover:text-content"
+            >
+              취소
+            </button>
+            <button
+              onClick={() => saveM.mutate()}
+              disabled={!name.trim() || saveM.isPending}
+              className="flex-1 rounded-lg bg-primary py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-40"
+            >
+              저장
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-content-muted">
+          <span>{p.name}</span>
+          {p.position && <span>{p.position}</span>}
+          <span>시급 {p.hourlyWage != null ? won(p.hourlyWage) : '미입력'}</span>
+          {p.hiredOn && <span>입사 {p.hiredOn}</span>}
+        </div>
+      )}
+    </li>
+  )
+}

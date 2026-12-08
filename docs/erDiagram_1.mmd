@@ -1,0 +1,95 @@
+erDiagram
+    User ||--o{ Store : "owns (owner)"
+    User ||--o| RefreshToken : "has"
+    User ||--o{ Employee : "linked (linkedUser, nullable)"
+    Store ||--o{ Employee : "employs"
+    Store ||--o{ WorkSchedule : "has"
+    Store ||--o{ WorkLog : "has"
+    Store ||--o{ PrepList : "has"
+    Store ||--o{ Recipe : "has"
+    Employee ||--o{ WorkSchedule : "assigned"
+    Employee ||--o{ WorkLog : "records"
+    Employee ||--o{ PrepList : "assignedTo (nullable)"
+
+    User {
+        Long id PK
+        string email UK "not null"
+        string password "not null, BCrypt"
+        string name "not null"
+        string phone UK "근무자 매칭 키"
+        enum role "OWNER | EMPLOYEE"
+        datetime createdAt
+        datetime updatedAt
+    }
+    RefreshToken {
+        Long id PK
+        Long user_id FK "OneToOne, unique"
+        string token "not null"
+        datetime expiresAt "not null"
+    }
+    Store {
+        Long id PK
+        Long owner_id FK "→ User, not null"
+        string name "not null"
+        string address
+        string phone
+        datetime createdAt
+        datetime updatedAt
+    }
+    Employee {
+        Long id PK
+        Long store_id FK "→ Store, not null"
+        Long linked_user_id FK "→ User, nullable"
+        string name "not null"
+        string phone
+        int hourlyWage
+        string position "파트(홀/주방 등)"
+        enum status "ACTIVE | INACTIVE"
+        enum linkStatus "UNLINKED | PENDING | LINKED"
+        datetime createdAt
+        datetime updatedAt
+    }
+    WorkSchedule {
+        Long id PK
+        Long store_id FK "not null"
+        Long employee_id FK "not null"
+        date workDate "not null"
+        time startTime "not null"
+        time endTime "not null"
+        enum status "SCHEDULED | CONFIRMED | CANCELLED"
+        string memo
+        datetime createdAt
+        datetime updatedAt
+    }
+    WorkLog {
+        Long id PK
+        Long store_id FK "not null"
+        Long employee_id FK "not null"
+        datetime clockIn "not null"
+        datetime clockOut "nullable, 근무중이면 null"
+        int breakMinutes "휴게(분)"
+        string memo
+        datetime createdAt
+        datetime updatedAt
+    }
+    PrepList {
+        Long id PK
+        Long store_id FK "not null"
+        Long assigned_to FK "→ Employee, nullable"
+        string title "not null"
+        boolean completed
+        date dueDate
+        enum priority "HIGH | MEDIUM | LOW"
+        datetime createdAt
+        datetime updatedAt
+    }
+    Recipe {
+        Long id PK
+        Long store_id FK "not null"
+        string title "not null"
+        text content "not null"
+        string category
+        enum type "RECIPE | MANUAL"
+        datetime createdAt
+        datetime updatedAt
+    }

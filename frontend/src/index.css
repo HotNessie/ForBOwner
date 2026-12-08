@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/*
+  다크 테마 색 팔레트 (사용자 제공 5색 → 역할별 매핑)
+  Tailwind v4: @theme에 등록하면 bg-bg, text-primary 같은 유틸이 자동 생성됨
+*/
+@theme {
+  /* 배경 계열 */
+  --color-bg: #191308;          /* pitch-black: 앱 전체 배경 */
+  --color-surface: #322a26;     /* deep-mocha: 카드/패널 */
+  --color-surface-2: #3d332e;   /* 살짝 밝은 표면 (호버 등) */
+  --color-border: #454b66;      /* twilight-indigo: 경계선 */
+
+  /* 강조 계열 */
+  --color-primary: #677db7;     /* glaucous: 주요 버튼/링크 */
+  --color-primary-hover: #56699e;
+  --color-accent: #9ca3db;      /* wisteria-blue: 강조/뱃지 */
+
+  /* 텍스트 */
+  --color-content: #ece9e2;     /* 본문 (밝은 아이보리) */
+  --color-content-muted: #9ca3db; /* 보조 텍스트 (wisteria) */
+  --color-content-subtle: #8a8178; /* 더 흐린 텍스트 */
+
+  /* 상태 색 */
+  --color-success: #6bbf8a;
+  --color-danger: #d98a8a;
+  --color-warning: #d9c08a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--color-bg);
+  color: var(--color-content);
+}
+
+#root {
+  min-height: 100vh;
+}
