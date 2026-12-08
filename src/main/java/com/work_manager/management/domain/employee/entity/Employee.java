@@ -69,9 +69,13 @@ public class Employee extends BaseEntity {
         this.position = position;
     }
 
+    // 퇴사: 매장 접근만 끊는다(UNLINKED). linkedUser는 남겨 본인 근무·급여 기록은 계속 볼 수 있게 한다
+    //  linkedUser = 이 프로필이 누구의 것인가 (기록 주인)
+    //  linkStatus = 지금 매장 멤버인가 (매장 접근 권한)
     public void deactivate() {
         this.status = EmployeeStatus.INACTIVE;
         this.resignedOn = KoreaTime.today();
+        this.linkStatus = LinkStatus.UNLINKED;
     }
 
     // 사장이 연동 요청을 승인 → 이 프로필을 계정과 연결
@@ -80,8 +84,8 @@ public class Employee extends BaseEntity {
         this.linkStatus = LinkStatus.LINKED;
     }
 
-    // 연동 해제 (사장의 해제, 근무자 탈퇴) → 계정 연결만 제거. 프로필과 근무 기록은 매장에 남는다
-    public void unlink() {
+    // 회원 탈퇴 → 계정 연결 제거. 프로필과 근무 기록은 매장에 남는다
+    public void detachAccount() {
         this.linkedUser = null;
         this.linkStatus = LinkStatus.UNLINKED;
     }

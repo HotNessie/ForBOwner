@@ -44,6 +44,23 @@ public class MeController {
     return ResponseEntity.ok(ApiResponse.ok(employeeLinkService.getMyProfiles(user)));
   }
 
+  // GET /api/me/past-profiles - 퇴사한 매장의 내 프로필 (본인 기록 열람용)
+  @GetMapping("/past-profiles")
+  public ResponseEntity<ApiResponse<List<MyProfileResponse>>> getMyPastProfiles(
+      @AuthenticationPrincipal User user) {
+    return ResponseEntity.ok(ApiResponse.ok(employeeLinkService.getMyPastProfiles(user)));
+  }
+
+  // GET /api/me/profiles/{employeeId}/payroll?from=&to= - 내 프로필 하나의 급여 (퇴사한 매장 포함)
+  @GetMapping("/profiles/{employeeId}/payroll")
+  public ResponseEntity<ApiResponse<PayrollResponse.EmployeePayroll>> getMyProfilePayroll(
+      @PathVariable Long employeeId,
+      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+      @AuthenticationPrincipal User user) {
+    return ResponseEntity.ok(ApiResponse.ok(payrollService.getMyProfilePayroll(employeeId, from, to, user)));
+  }
+
   // PUT /api/me/profiles/{employeeId} - 내 프로필 수정 (이름·포지션만)
   @PutMapping("/profiles/{employeeId}")
   public ResponseEntity<ApiResponse<MyProfileResponse>> updateMyProfile(

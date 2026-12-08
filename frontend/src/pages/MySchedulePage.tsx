@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueries } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { shiftApi, fmtMinutes, isMissedClockOut, plannedLabel, timeOf, timeOnDay, type Shift } from '../api/shifts'
 import { meApi } from '../api/me'
@@ -18,7 +19,11 @@ const STORE_PALETTE = [
 ]
 
 export default function MySchedulePage() {
+  // ?month=2026-11 로 들어오면 그 달부터 (내 매장 > 지난 매장의 "기록 보기")
+  const [searchParams] = useSearchParams()
   const [cursor, setCursor] = useState(() => {
+    const m = /^(\d{4})-(\d{2})$/.exec(searchParams.get('month') ?? '')
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, 1)
     const n = new Date()
     return new Date(n.getFullYear(), n.getMonth(), 1)
   })
@@ -45,11 +50,17 @@ export default function MySchedulePage() {
     queryFn: () => meApi.profiles(),
   })
 
-  // 매장별 이번 달 급여(예상·확정) 병렬 조회 → 합산
+  // 퇴사한 매장 프로필 (달력에 지난 근무가 나오므로 급여 합계에도 포함)
+  const { data: pastProfiles = [] } = useQuery({
+    queryKey: ['myPastProfiles'],
+    queryFn: () => meApi.pastProfiles(),
+  })
+
+  // 프로필별 이번 달 급여(예상·확정) 병렬 조회 → 합산
   const payrollQueries = useQueries({
-    queries: profiles.map((p) => ({
-      queryKey: ['myPayroll', p.storeId, monthFrom, monthTo],
-      queryFn: () => meApi.myPayroll(p.storeId, monthFrom, monthTo),
+    queries: [...profiles, ...pastProfiles].map((p) => ({
+      queryKey: ['myPayroll', 'profile', p.employeeId, monthFrom, monthTo],
+      queryFn: () => meApi.profilePayroll(p.employeeId, monthFrom, monthTo),
     })),
   })
   const totalExpected = payrollQueries.reduce((sum, q) => sum + (q.data?.expectedWage ?? 0), 0)

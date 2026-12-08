@@ -185,7 +185,7 @@ public class SwapRequestService {
 
     // 로그인 유저의 이 매장 근무자 프로필 (사장은 프로필이 없어 교대 불가)
     private Employee myProfile(Store store, User user) {
-        return employeeRepository.findByStoreAndLinkedUser(store, user)
+        return employeeRepository.findMemberProfile(store, user)
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_STORE_MEMBER));
     }
 }

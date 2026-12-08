@@ -89,7 +89,7 @@ public class ShiftClockService {
   }
 
   private Employee myProfile(Store store, User user) {
-    return employeeRepository.findByStoreAndLinkedUser(store, user)
+    return employeeRepository.findMemberProfile(store, user)
         .orElseThrow(() -> new CustomException(ErrorCode.NOT_STORE_MEMBER));
   }
 }

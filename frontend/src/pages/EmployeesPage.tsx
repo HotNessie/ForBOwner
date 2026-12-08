@@ -64,10 +64,6 @@ export default function EmployeesPage() {
     mutationFn: (id: number) => employeeApi.deactivate(storeId!, id),
     onSuccess: invalidate,
   })
-  const unlinkM = useMutation({
-    mutationFn: (id: number) => employeeApi.unlink(storeId!, id),
-    onSuccess: invalidate,
-  })
 
   // ---- 연동 요청 (근무자가 매장을 검색해 보낸 요청) ----
   const { data: requests = [] } = useQuery({
@@ -88,7 +84,7 @@ export default function EmployeesPage() {
     queryFn: () => storeApi.get(storeId!),
     enabled: !!storeId,
   })
-  // 사장 본인 프로필 (연동 해제 버튼을 숨기려고)
+  // 사장 본인 프로필 (퇴직 버튼을 숨기려고)
   const { data: myProfiles = [] } = useQuery({ queryKey: ['myProfiles'], queryFn: () => meApi.profiles() })
   const ownerEmployeeId = myProfiles.find((p) => p.storeId === storeId)?.employeeId
 
@@ -236,10 +232,11 @@ export default function EmployeesPage() {
                       >
                         <Pencil size={12} /> 수정
                       </button>
+                      {e.id !== ownerEmployeeId && (
                       <button
                         onClick={async () => {
                           const ok = await confirmDialog({
-                            message: `${e.name}님을 퇴직 처리할까요?\n오늘이 퇴사일로 기록되고, 내일부터의 예정 근무가 삭제됩니다. 지난 근무 기록은 남습니다.`,
+                            message: `${e.name}님을 퇴직 처리할까요?\n오늘이 퇴사일로 기록되고, 내일부터의 예정 근무가 삭제됩니다.\n계정 연동이 끊겨 매장에 접근할 수 없게 되지만, 본인의 지난 근무·급여 기록은 계속 볼 수 있습니다.`,
                             confirmText: '퇴직 처리',
                             danger: true,
                           })
@@ -249,22 +246,8 @@ export default function EmployeesPage() {
                       >
                         퇴직
                       </button>
+                      )}
                     </>
-                  )}
-                  {e.linkStatus === 'LINKED' && e.id !== ownerEmployeeId && (
-                    <button
-                      onClick={async () => {
-                        const ok = await confirmDialog({
-                          message: `${e.name}님의 계정 연동을 해제할까요?\n이 계정으로는 더 이상 매장에 접근할 수 없습니다. 프로필과 근무 기록은 남습니다.`,
-                          confirmText: '연동 해제',
-                          danger: true,
-                        })
-                        if (ok) unlinkM.mutate(e.id)
-                      }}
-                      className="rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-danger"
-                    >
-                      연동 해제
-                    </button>
                   )}
                 </div>
               </li>

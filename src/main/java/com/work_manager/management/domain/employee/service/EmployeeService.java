@@ -100,6 +100,10 @@ public class EmployeeService {
     public void deactivateEmployee(Long storeId, Long employeeId, User owner) {
         Store store = storeService.findOwnedStore(storeId, owner);
         Employee employee = findEmployeeInStore(employeeId, store);
+        // 사장 본인 프로필은 퇴사 불가 (본인 근무·출퇴근을 잃음)
+        if (employee.getLinkedUser() != null && employee.getLinkedUser().getId().equals(owner.getId())) {
+            throw new CustomException(ErrorCode.CANNOT_RESIGN_OWNER);
+        }
         employee.deactivate();
         shiftRepository.deleteUnrecordedAfter(employee, employee.getResignedOn());
         publisher.publishEvent(new StoreActivityEvent(store, owner, SystemEventType.MEMBER_LEFT,

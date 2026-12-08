@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, Pencil, MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Search, Pencil, MapPin, CalendarClock } from 'lucide-react'
 import { meApi, type MyProfile } from '../api/me'
 import { useStoreStore } from '../store/storeStore'
 import { confirmDialog } from '../store/confirmStore'
@@ -14,6 +15,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 // 근무자의 내 매장 화면
 //  - 연동된 매장: 매장별 내 프로필 (이름·포지션은 직접 수정, 시급·입사일은 사장만)
 //  - 승인 대기: 보낸 연동 요청 (취소 가능)
+//  - 지난 매장: 퇴사한 매장. 매장 기능은 닫히고 본인 근무·급여 기록만 볼 수 있음
 //  - 매장 찾기: 매장명으로 검색 → 주소로 구분해 연동 요청
 export default function MyStoresPage() {
   const qc = useQueryClient()
@@ -21,6 +23,7 @@ export default function MyStoresPage() {
 
   const { data: profiles = [] } = useQuery({ queryKey: ['myProfiles'], queryFn: () => meApi.profiles() })
   const { data: requests = [] } = useQuery({ queryKey: ['myJoinRequests'], queryFn: () => meApi.joinRequests() })
+  const { data: pastProfiles = [] } = useQuery({ queryKey: ['myPastProfiles'], queryFn: () => meApi.pastProfiles() })
 
   // 승인되면 헤더 매장 목록에도 나타나도록, 연동 매장 수가 바뀌면 다시 불러옴
   useEffect(() => {
@@ -89,6 +92,32 @@ export default function MyStoresPage() {
                 >
                   취소
                 </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* 지난 매장 (퇴사) */}
+      {pastProfiles.length > 0 && (
+        <section>
+          <h3 className="mb-2 text-sm font-semibold text-content">지난 매장</h3>
+          <ul className="space-y-2">
+            {pastProfiles.map((p) => (
+              <li key={p.employeeId} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-content">{p.storeName}</p>
+                  <p className="truncate text-xs text-content-muted">
+                    {p.hiredOn ?? '?'} ~ {p.resignedOn} 근무
+                  </p>
+                </div>
+                {/* 퇴사한 달의 내 근무 일정으로 이동 (지난 근무·급여 확인) */}
+                <Link
+                  to={`/my-schedule?month=${(p.resignedOn ?? '').slice(0, 7)}`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-content"
+                >
+                  <CalendarClock size={12} /> 기록 보기
+                </Link>
               </li>
             ))}
           </ul>

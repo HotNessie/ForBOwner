@@ -27,7 +27,7 @@ public enum ErrorCode {
     // Employee
     EMPLOYEE_NOT_FOUND(HttpStatus.NOT_FOUND, "알바생을 찾을 수 없습니다."),
     INVALID_LINK_STATUS(HttpStatus.BAD_REQUEST, "이미 다른 계정과 연동된 프로필이거나 퇴사한 근무자입니다."),
-    CANNOT_UNLINK_OWNER(HttpStatus.BAD_REQUEST, "사장 본인 프로필은 연동을 해제할 수 없습니다."),
+    CANNOT_RESIGN_OWNER(HttpStatus.BAD_REQUEST, "사장 본인 프로필은 퇴사 처리할 수 없습니다."),
     JOIN_REQUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "연동 요청을 찾을 수 없습니다."),
     ALREADY_STORE_MEMBER(HttpStatus.CONFLICT, "이미 연동된 매장입니다."),
     ALREADY_JOIN_REQUESTED(HttpStatus.CONFLICT, "이미 연동을 요청한 매장입니다."),

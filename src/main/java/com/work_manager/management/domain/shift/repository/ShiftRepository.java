@@ -33,12 +33,11 @@ public interface ShiftRepository extends JpaRepository<Shift, Long> {
   Optional<Shift> findFirstByStoreAndEmployeeAndClockInIsNotNullAndClockOutIsNullOrderByClockInDesc(
       Store store, Employee employee);
 
-  // 로그인 유저가 연동(LINKED)된 모든 매장의 내 근무 (개인 통합 달력)
+  // 로그인 유저의 모든 매장 내 근무 (개인 통합 달력). 퇴사한 매장의 지난 근무도 포함
   @EntityGraph(attributePaths = { "employee", "part", "store" })
   @Query("""
       SELECT s FROM Shift s
       WHERE s.employee.linkedUser = :user
-        AND s.employee.linkStatus = com.work_manager.management.domain.employee.entity.LinkStatus.LINKED
         AND s.workDate BETWEEN :from AND :to
       """)
   List<Shift> findMine(@Param("user") User user, @Param("from") LocalDate from, @Param("to") LocalDate to);

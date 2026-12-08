@@ -39,8 +39,6 @@ export const employeeApi = {
     api.delete(`/stores/${storeId}/employees/${id}`).then(() => undefined),
 
   // 계정 연동 해제 (프로필·근무 기록은 남음)
-  unlink: (storeId: number, id: number): Promise<void> =>
-    api.post(`/stores/${storeId}/employees/${id}/unlink`).then(() => undefined),
 }
 
 // 근무자가 보낸 매장 연동 요청 (사장이 보는 것)

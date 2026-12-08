@@ -3,7 +3,6 @@ package com.work_manager.management.domain.employee.controller;
 import com.work_manager.management.domain.employee.dto.EmployeeRequest;
 import com.work_manager.management.domain.employee.dto.EmployeeResponse;
 import com.work_manager.management.domain.employee.dto.MemberResponse;
-import com.work_manager.management.domain.employee.service.EmployeeLinkService;
 import com.work_manager.management.domain.employee.service.EmployeeService;
 import com.work_manager.management.domain.user.entity.User;
 import com.work_manager.management.global.response.ApiResponse;
@@ -22,7 +21,6 @@ import java.util.List;
 public class EmployeeController {
 
     private final EmployeeService employeeService;
-    private final EmployeeLinkService employeeLinkService;
 
     // GET /api/stores/{storeId}/employees?all=true 로 퇴직자 포함 전체 조회 가능
     @GetMapping
@@ -78,15 +76,5 @@ public class EmployeeController {
             @AuthenticationPrincipal User user) {
         employeeService.deactivateEmployee(storeId, employeeId, user);
         return ResponseEntity.ok(ApiResponse.ok("알바생이 퇴직 처리되었습니다."));
-    }
-
-    // POST .../{employeeId}/unlink - 계정 연동 해제 (프로필·근무 기록은 남음)
-    @PostMapping("/{employeeId}/unlink")
-    public ResponseEntity<ApiResponse<Void>> unlink(
-            @PathVariable Long storeId,
-            @PathVariable Long employeeId,
-            @AuthenticationPrincipal User user) {
-        employeeLinkService.unlink(storeId, employeeId, user);
-        return ResponseEntity.ok(ApiResponse.ok("연동을 해제했습니다."));
     }
 }

@@ -91,7 +91,7 @@ public class DevDataSeeder implements CommandLineRunner {
     employeeLinkService.approve(storeId, kimRequestId, kim.id(), owner);
 
     // 자동 생성된 사장 본인 Employee (linkedUser=사장). 로그인 사장의 "본인 근무"로 잡히는 프로필
-    Employee ownerEmp = employeeRepository.findAllByLinkedUser(owner).get(0);
+    Employee ownerEmp = employeeRepository.findAllMemberProfiles(owner).get(0);
 
     // 4) 근무: 입사일 ~ 다음 달까지 매일 오전 = 사장·김·이, 오후 = 박·최
     //    지난 근무는 서버 기동 직후 자동 확정 작업이 예정대로 근무 완료 처리한다

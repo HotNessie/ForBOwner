@@ -13,6 +13,7 @@ export interface MyProfile {
   position: string | null
   hourlyWage: number | null
   hiredOn: string | null
+  resignedOn: string | null // 퇴사한 매장(past-profiles)에만 값이 있음
   linkStatus: LinkStatus
 }
 
@@ -37,7 +38,15 @@ export const meApi = {
   // 회원 탈퇴 (비밀번호 확인)
   withdraw: (password: string) => api.post('/me/withdraw', { password }),
 
+  // 현재 멤버인 매장의 내 프로필
   profiles: (): Promise<MyProfile[]> => api.get('/me/profiles').then((r) => r.data.data),
+
+  // 퇴사한 매장의 내 프로필 (본인 기록 열람용)
+  pastProfiles: (): Promise<MyProfile[]> => api.get('/me/past-profiles').then((r) => r.data.data),
+
+  // 내 프로필 하나의 급여 (퇴사한 매장 포함)
+  profilePayroll: (employeeId: number, from: string, to: string): Promise<EmployeePayroll> =>
+    api.get(`/me/profiles/${employeeId}/payroll`, { params: { from, to } }).then((r) => r.data.data),
 
   // 내 프로필 수정 (이름·포지션만)
   updateProfile: (employeeId: number, input: { name: string; position: string | null }): Promise<MyProfile> =>

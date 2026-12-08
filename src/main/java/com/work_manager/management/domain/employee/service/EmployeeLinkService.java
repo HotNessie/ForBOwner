@@ -34,7 +34,8 @@ import java.util.stream.Collectors;
 // 근무자 계정(User)과 매장 프로필(Employee)의 연동
 //  1) 근무자가 매장명으로 검색 (주소로 구분) → 연동 요청
 //  2) 사장이 승인: 미리 만든 프로필에 연결하거나, 없으면 프로필을 새로 만든다 (시급 = 매장 기본 시급)
-//  3) 연동 해제·탈퇴는 계정 연결만 끊는다 (프로필·근무 기록은 매장에 남음)
+//  3) 퇴사하면 매장 접근만 끊긴다 (linkedUser는 남아 본인 기록 열람 가능)
+//  4) 회원 탈퇴는 계정 연결을 지운다 (프로필·근무 기록은 매장에 남음)
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -55,7 +56,7 @@ public class EmployeeLinkService {
     if (q.isEmpty()) {
       return List.of();
     }
-    Set<Long> memberOf = employeeRepository.findAllByLinkedUser(user).stream()
+    Set<Long> memberOf = employeeRepository.findAllMemberProfiles(user).stream()
         .map(e -> e.getStore().getId())
         .collect(Collectors.toSet());
     Set<Long> requested = joinRequestRepository.findAllByUserOrderByIdDesc(user).stream()
@@ -74,7 +75,7 @@ public class EmployeeLinkService {
   public MyJoinRequestResponse requestJoin(Long storeId, User user) {
     Store store = storeRepository.findById(storeId)
         .orElseThrow(() -> new CustomException(ErrorCode.STORE_NOT_FOUND));
-    if (isOwner(store, user) || employeeRepository.findByStoreAndLinkedUser(store, user).isPresent()) {
+    if (isOwner(store, user) || employeeRepository.findMemberProfile(store, user).isPresent()) {
       throw new CustomException(ErrorCode.ALREADY_STORE_MEMBER);
     }
     if (joinRequestRepository.existsByStoreAndUser(store, user)) {
@@ -101,18 +102,25 @@ public class EmployeeLinkService {
         .orElseThrow(() -> new CustomException(ErrorCode.JOIN_REQUEST_NOT_FOUND)));
   }
 
-  // 내가 연동된 매장 프로필 목록 (다중 매장)
+  // 내가 현재 멤버인 매장 프로필 목록 (다중 매장)
   public List<MyProfileResponse> getMyProfiles(User user) {
-    return employeeRepository.findAllByLinkedUser(user).stream()
+    return employeeRepository.findAllMemberProfiles(user).stream()
         .map(MyProfileResponse::from)
         .toList();
   }
 
-  // 내 프로필 수정 (이름·포지션만)
+  // 퇴사한 매장의 내 프로필 목록 (본인 근무·급여 기록 열람용)
+  public List<MyProfileResponse> getMyPastProfiles(User user) {
+    return employeeRepository.findAllResignedProfiles(user).stream()
+        .map(MyProfileResponse::from)
+        .toList();
+  }
+
+  // 내 프로필 수정 (이름·포지션만. 현재 멤버인 매장만)
   @Transactional
   public MyProfileResponse updateMyProfile(Long employeeId, MyProfileUpdateRequest request, User user) {
-    Employee me = employeeRepository.findById(employeeId)
-        .filter(e -> e.getLinkedUser() != null && e.getLinkedUser().getId().equals(user.getId()))
+    Employee me = findMyProfile(employeeId, user)
+        .filter(e -> e.getLinkStatus() == LinkStatus.LINKED)
         .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
     me.updateBySelf(request.name().trim(), blankToNull(request.position()));
     return MyProfileResponse.from(me);
@@ -133,7 +141,7 @@ public class EmployeeLinkService {
     Store store = storeService.findOwnedStore(storeId, owner);
     StoreJoinRequest request = findRequest(requestId, store);
     User user = request.getUser();
-    if (employeeRepository.findByStoreAndLinkedUser(store, user).isPresent()) {
+    if (employeeRepository.findMemberProfile(store, user).isPresent()) {
       throw new CustomException(ErrorCode.ALREADY_STORE_MEMBER);
     }
 
@@ -168,19 +176,13 @@ public class EmployeeLinkService {
     joinRequestRepository.delete(findRequest(requestId, store));
   }
 
-  // 연동 해제 (사장). 사장 본인 프로필은 해제할 수 없음 (매장 접근이 끊기지는 않지만 본인 근무를 잃음)
-  @Transactional
-  public void unlink(Long storeId, Long employeeId, User owner) {
-    Store store = storeService.findOwnedStore(storeId, owner);
-    Employee employee = employeeRepository.findByIdAndStore(employeeId, store)
-        .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
-    if (employee.getLinkedUser() != null && isOwner(store, employee.getLinkedUser())) {
-      throw new CustomException(ErrorCode.CANNOT_UNLINK_OWNER);
-    }
-    employee.unlink();
-  }
-
   // ---- 내부 ----
+
+  // 이 계정의 프로필(현재·퇴사 모두)인지 확인해서 조회
+  public java.util.Optional<Employee> findMyProfile(Long employeeId, User user) {
+    return employeeRepository.findById(employeeId)
+        .filter(e -> e.getLinkedUser() != null && e.getLinkedUser().getId().equals(user.getId()));
+  }
 
   private StoreJoinRequest findRequest(Long requestId, Store store) {
     return joinRequestRepository.findByIdAndStore(requestId, store)

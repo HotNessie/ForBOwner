@@ -4,6 +4,7 @@ import com.work_manager.management.domain.community.entity.SystemEventType;
 import com.work_manager.management.domain.community.event.StoreActivityEvent;
 import com.work_manager.management.domain.community.repository.DeviceTokenRepository;
 import com.work_manager.management.domain.employee.entity.Employee;
+import com.work_manager.management.domain.employee.entity.LinkStatus;
 import com.work_manager.management.domain.employee.repository.EmployeeRepository;
 import com.work_manager.management.domain.employee.repository.StoreJoinRequestRepository;
 import com.work_manager.management.domain.store.repository.StoreRepository;
@@ -49,9 +50,13 @@ public class AccountWithdrawService {
       throw new CustomException(ErrorCode.OWNER_HAS_STORES);
     }
 
-    // 매장 연동 해제 + 매장 피드에 알림 (이름은 익명화 전 프로필 이름)
+    // 모든 프로필(퇴사한 매장 포함)에서 계정 연결 제거. 현재 멤버인 매장에만 피드 알림
     for (Employee e : employeeRepository.findAllByLinkedUser(user)) {
-      e.unlink();
+      boolean member = e.getLinkStatus() == LinkStatus.LINKED;
+      e.detachAccount();
+      if (!member) {
+        continue;
+      }
       publisher.publishEvent(new StoreActivityEvent(e.getStore(), null, SystemEventType.MEMBER_LEFT,
           e.getName() + "님이 계정을 탈퇴해 연동이 해제됐어요"));
     }

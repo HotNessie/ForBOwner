@@ -15,6 +15,7 @@ public record MyProfileResponse(
         String position,
         Integer hourlyWage,
         LocalDate hiredOn,
+        LocalDate resignedOn,
         LinkStatus linkStatus
 ) {
     public static MyProfileResponse from(Employee employee) {
@@ -27,6 +28,7 @@ public record MyProfileResponse(
                 employee.getPosition(),
                 employee.getHourlyWage(),
                 employee.getHiredOn(),
+                employee.getResignedOn(),
                 employee.getLinkStatus()
         );
     }

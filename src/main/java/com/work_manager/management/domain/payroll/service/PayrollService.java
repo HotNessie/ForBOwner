@@ -93,11 +93,23 @@ public class PayrollService {
   // 근무자 본인의 급여 (해당 매장). 프론트 계산 대신 서버에서 동일 규칙으로 산출
   public PayrollResponse.EmployeePayroll getMyPayroll(Long storeId, LocalDate from, LocalDate to, User user) {
     Store store = storeService.findAccessibleStore(storeId, user);
-    Employee me = employeeRepository.findByStoreAndLinkedUser(store, user)
+    Employee me = employeeRepository.findMemberProfile(store, user)
         .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
 
+    return payrollOf(me, from, to);
+  }
+
+  // 내 프로필 하나의 급여 (현재 매장·퇴사한 매장 모두). 기록 주인(linkedUser)이 본인이어야 한다
+  public PayrollResponse.EmployeePayroll getMyProfilePayroll(Long employeeId, LocalDate from, LocalDate to, User user) {
+    Employee me = employeeRepository.findById(employeeId)
+        .filter(e -> e.getLinkedUser() != null && e.getLinkedUser().getId().equals(user.getId()))
+        .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+    return payrollOf(me, from, to);
+  }
+
+  private PayrollResponse.EmployeePayroll payrollOf(Employee me, LocalDate from, LocalDate to) {
     Acc acc = new Acc();
-    for (Shift s : shiftRepository.findAllByStoreAndEmployeeAndWorkDateBetween(store, me, from, to)) {
+    for (Shift s : shiftRepository.findAllByStoreAndEmployeeAndWorkDateBetween(me.getStore(), me, from, to)) {
       acc.add(s);
     }
     return new PayrollResponse.EmployeePayroll(

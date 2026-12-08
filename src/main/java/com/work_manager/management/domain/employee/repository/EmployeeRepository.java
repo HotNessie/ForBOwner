@@ -15,14 +15,32 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     List<Employee> findAllByStore(Store store);
     Optional<Employee> findByIdAndStore(Long id, Store store);
 
-    // 근무자 계정에 연동된 프로필 목록 (다중 매장 통합 조회용)
+    // 이 계정의 모든 프로필 (현재 매장 + 퇴사한 매장). 회원 탈퇴 처리용
     List<Employee> findAllByLinkedUser(User linkedUser);
+
+    List<Employee> findAllByLinkedUserAndLinkStatus(User linkedUser, LinkStatus linkStatus);
+
+    List<Employee> findAllByLinkedUserAndStatusOrderByResignedOnDesc(User linkedUser, EmployeeStatus status);
+
+    // 현재 멤버인 매장의 내 프로필들 (퇴사한 매장 제외)
+    default List<Employee> findAllMemberProfiles(User user) {
+        return findAllByLinkedUserAndLinkStatus(user, LinkStatus.LINKED);
+    }
+
+    // 퇴사한 매장의 내 프로필들 (본인 기록 열람용, 최근 퇴사 순)
+    default List<Employee> findAllResignedProfiles(User user) {
+        return findAllByLinkedUserAndStatusOrderByResignedOnDesc(user, EmployeeStatus.INACTIVE);
+    }
 
     // 이 유저가 해당 매장의 연동(LINKED) 근무자인지 (매장 멤버 접근 권한 검증용)
     boolean existsByStoreAndLinkedUserAndLinkStatus(Store store, User linkedUser, LinkStatus linkStatus);
 
-    // 이 유저의 해당 매장 근무자 프로필 (커뮤니티에서 근무자 식별용)
-    Optional<Employee> findByStoreAndLinkedUser(Store store, User linkedUser);
+    Optional<Employee> findByStoreAndLinkedUserAndLinkStatus(Store store, User linkedUser, LinkStatus linkStatus);
+
+    // 이 매장에서 현재 멤버인 내 프로필 (퇴사 후 재입사하면 같은 매장에 프로필이 둘일 수 있어 LINKED만 본다)
+    default Optional<Employee> findMemberProfile(Store store, User user) {
+        return findByStoreAndLinkedUserAndLinkStatus(store, user, LinkStatus.LINKED);
+    }
 
     // 매장의 연동(LINKED) 근무자들 (푸시 대상·멤버 목록 구성용)
     List<Employee> findAllByStoreAndLinkStatus(Store store, LinkStatus linkStatus);

@@ -236,7 +236,7 @@ public class ShiftService {
   private Access access(Long storeId, User user) {
     Store store = storeService.findAccessibleStore(storeId, user);
     boolean owner = store.getOwner().getId().equals(user.getId());
-    Employee me = employeeRepository.findByStoreAndLinkedUser(store, user).orElse(null);
+    Employee me = employeeRepository.findMemberProfile(store, user).orElse(null);
     return new Access(store, owner, me);
   }
 
