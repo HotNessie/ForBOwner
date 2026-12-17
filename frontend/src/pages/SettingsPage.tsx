@@ -6,6 +6,7 @@ import { storeApi } from '../api/stores'
 import { partApi, type Part } from '../api/parts'
 import { hhmm } from '../lib/date'
 import Sheet from '../components/ui/Sheet'
+import { toast } from '../store/toastStore'
 
 const inputClass =
   'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-content placeholder:text-content-subtle focus:border-primary focus:outline-none'
@@ -14,6 +15,8 @@ export default function SettingsPage() {
   const storeId = useStoreStore((s) => s.currentStoreId)
   const { fetchStores, selectStore } = useStoreStore()
   const qc = useQueryClient()
+
+  const [deleting, setDeleting] = useState(false)
 
   // ---- 매장 정보 ----
   const { data: store } = useQuery({
@@ -211,6 +214,23 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      {/* 매장 삭제 */}
+      <section className="rounded-lg border border-danger/40 bg-surface p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-danger">매장 삭제</h3>
+            <p className="text-xs text-content-muted">매장의 모든 데이터가 삭제되며 되돌릴 수 없습니다.</p>
+          </div>
+          <button
+            onClick={() => setDeleting(true)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-danger/40 px-2.5 py-1 text-xs text-danger hover:bg-danger/10"
+          >
+            <Trash2 size={13} /> 삭제
+          </button>
+        </div>
+      </section>
+      {deleting && store && <DeleteStoreSheet storeId={store.id} storeName={store.name} onClose={() => setDeleting(false)} />}
+
       {/* 파트 추가/수정 모달 */}
       {
         partModal && (
@@ -307,5 +327,57 @@ function StoreFields({ value, onChange }: { value: StoreForm; onChange: (v: Stor
         </p>
       </div>
     </div>
+  )
+}
+
+// 매장 완전 삭제 확인: 매장 이름을 그대로 입력해야 삭제 버튼이 켜진다 (실수 방지)
+function DeleteStoreSheet({ storeId, storeName, onClose }: { storeId: number; storeName: string; onClose: () => void }) {
+  const qc = useQueryClient()
+  const fetchStores = useStoreStore((s) => s.fetchStores)
+  const [typed, setTyped] = useState('')
+
+  const deleteM = useMutation({
+    mutationFn: () => storeApi.remove(storeId),
+    onSuccess: async () => {
+      qc.clear() // 삭제된 매장의 캐시 데이터 제거
+      await fetchStores('OWNER') // 남은 매장 중 첫 매장으로 전환 (없으면 매장 없음 화면)
+      toast(`${storeName} 매장을 삭제했습니다.`, 'success')
+      onClose()
+    },
+  })
+
+  return (
+    <Sheet title="매장 삭제" onClose={onClose}>
+      <p className="mb-2 text-sm text-content">아래 데이터가 모두 삭제되며 되돌릴 수 없습니다.</p>
+      <ul className="mb-4 list-disc space-y-1 pl-4 text-sm text-content-muted">
+        <li>근무자 프로필, 근무·출퇴근 기록, 급여 내역</li>
+        <li>피드, 교대 요청, PrepList, 레시피·메뉴얼, 재고·발주</li>
+        <li>퇴사한 근무자를 포함해 근무자들도 이 매장의 기록을 더 이상 볼 수 없습니다.</li>
+      </ul>
+      <label className="mb-1 block text-sm text-content-muted">
+        확인을 위해 매장 이름 <span className="font-medium text-content">{storeName}</span> 을(를) 입력하세요
+      </label>
+      <input
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        placeholder={storeName}
+        className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-content placeholder:text-content-subtle focus:border-danger focus:outline-none"
+      />
+      <div className="mt-4 flex gap-2">
+        <button
+          onClick={onClose}
+          className="flex-1 rounded-lg border border-border py-2 text-sm text-content-muted hover:text-content"
+        >
+          취소
+        </button>
+        <button
+          onClick={() => deleteM.mutate()}
+          disabled={typed.trim() !== storeName || deleteM.isPending}
+          className="flex-1 rounded-lg bg-danger py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40"
+        >
+          매장 삭제
+        </button>
+      </div>
+    </Sheet>
   )
 }

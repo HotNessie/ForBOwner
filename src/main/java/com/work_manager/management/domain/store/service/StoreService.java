@@ -23,6 +23,7 @@ public class StoreService {
 
   private final StoreRepository storeRepository;
   private final EmployeeRepository employeeRepository;
+  private final StoreDeletionService storeDeletionService;
 
   // 내 매장 목록 조회
   public List<StoreResponse> getMyStores(User owner) {
@@ -70,11 +71,10 @@ public class StoreService {
     return StoreResponse.from(store);
   }
 
-  // 매장 삭제
+  // 매장 완전 삭제 (근무·급여·피드·레시피·재고 등 매장 데이터 전부)
   @Transactional
   public void deleteStore(Long storeId, User owner) {
-    Store store = findOwnedStore(storeId, owner);
-    storeRepository.delete(store);
+    storeDeletionService.delete(findOwnedStore(storeId, owner));
   }
 
   // 본인 소유 매장인지 검증하는 공통 메서드 (다른 서비스에서도 재사용)

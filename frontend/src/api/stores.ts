@@ -24,4 +24,7 @@ export const storeApi = {
 
   update: (id: number, input: StoreInput): Promise<Store> =>
     api.put(`/stores/${id}`, input).then((r) => r.data.data),
+
+  // 매장 완전 삭제 (매장 데이터 전부, 되돌릴 수 없음)
+  remove: (id: number): Promise<void> => api.delete(`/stores/${id}`).then(() => undefined),
 }

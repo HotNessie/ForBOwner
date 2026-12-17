@@ -15,7 +15,7 @@ public enum ErrorCode {
     DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다."),
     // 401이면 프론트가 토큰 만료로 보고 로그아웃시키므로 400
     WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "비밀번호가 올바르지 않습니다."),
-    OWNER_HAS_STORES(HttpStatus.CONFLICT, "운영 중인 매장이 있어 탈퇴할 수 없습니다. 매장을 먼저 정리해주세요."),
+    OWNER_HAS_STORES(HttpStatus.CONFLICT, "운영 중인 매장이 있어 탈퇴할 수 없습니다. 매장 설정에서 매장을 먼저 삭제해주세요."),
 
     // Store
     STORE_NOT_FOUND(HttpStatus.NOT_FOUND, "매장을 찾을 수 없습니다."),

@@ -33,7 +33,7 @@ export default function WithdrawSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="회원 탈퇴" onClose={onClose}>
       <ul className="mb-4 list-disc space-y-1 pl-4 text-sm text-content-muted">
         {isOwner ? (
-          <li>운영 중인 매장이 있으면 탈퇴할 수 없습니다.</li>
+          <li>운영 중인 매장이 있으면 탈퇴할 수 없습니다. 매장 설정에서 매장을 먼저 삭제하세요.</li>
         ) : (
           <li>연동된 매장과의 연결이 끊깁니다. 매장의 근무 기록과 급여 내역은 매장에 남습니다.</li>
         )}
