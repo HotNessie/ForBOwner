@@ -41,6 +41,10 @@ export const meApi = {
   // 현재 멤버인 매장의 내 프로필
   profiles: (): Promise<MyProfile[]> => api.get('/me/profiles').then((r) => r.data.data),
 
+  // 이 매장 퇴사 (즉시). 매장 접근이 끊기고 본인 기록은 지난 매장에 남음
+  resign: (employeeId: number): Promise<void> =>
+    api.post(`/me/profiles/${employeeId}/resign`).then(() => undefined),
+
   // 퇴사한 매장의 내 프로필 (본인 기록 열람용)
   pastProfiles: (): Promise<MyProfile[]> => api.get('/me/past-profiles').then((r) => r.data.data),
 

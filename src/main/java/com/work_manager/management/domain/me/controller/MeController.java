@@ -6,6 +6,7 @@ import com.work_manager.management.domain.employee.dto.MyJoinRequestResponse;
 import com.work_manager.management.domain.employee.dto.MyProfileResponse;
 import com.work_manager.management.domain.employee.dto.MyProfileUpdateRequest;
 import com.work_manager.management.domain.employee.service.EmployeeLinkService;
+import com.work_manager.management.domain.employee.service.EmployeeService;
 import com.work_manager.management.domain.payroll.dto.PayrollResponse;
 import com.work_manager.management.domain.payroll.service.PayrollService;
 import com.work_manager.management.domain.shift.dto.ShiftResponse;
@@ -32,6 +33,7 @@ import java.util.List;
 public class MeController {
 
   private final EmployeeLinkService employeeLinkService;
+  private final EmployeeService employeeService;
   private final ShiftService shiftService;
   private final DeviceTokenService deviceTokenService;
   private final PayrollService payrollService;
@@ -68,6 +70,15 @@ public class MeController {
       @Valid @RequestBody MyProfileUpdateRequest request,
       @AuthenticationPrincipal User user) {
     return ResponseEntity.ok(ApiResponse.ok(employeeLinkService.updateMyProfile(employeeId, request, user)));
+  }
+
+  // POST /api/me/profiles/{employeeId}/resign - 이 매장 퇴사 (즉시). 매장 접근은 끊기고 본인 기록은 남음
+  @PostMapping("/profiles/{employeeId}/resign")
+  public ResponseEntity<ApiResponse<Void>> resign(
+      @PathVariable Long employeeId,
+      @AuthenticationPrincipal User user) {
+    employeeService.resignBySelf(employeeId, user);
+    return ResponseEntity.ok(ApiResponse.ok("퇴사 처리되었습니다."));
   }
 
   // GET /api/me/join-requests - 내가 보낸 매장 연동 요청 (승인 대기 중)

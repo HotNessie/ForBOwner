@@ -5,6 +5,7 @@ import com.work_manager.management.domain.employee.dto.EmployeeResponse;
 import com.work_manager.management.domain.employee.dto.MemberResponse;
 import com.work_manager.management.domain.employee.entity.Employee;
 import com.work_manager.management.domain.employee.entity.EmployeeStatus;
+import com.work_manager.management.domain.employee.entity.LinkStatus;
 import com.work_manager.management.domain.employee.repository.EmployeeRepository;
 import com.work_manager.management.domain.shift.repository.ShiftRepository;
 import com.work_manager.management.domain.store.entity.Store;
@@ -104,9 +105,27 @@ public class EmployeeService {
         if (employee.getLinkedUser() != null && employee.getLinkedUser().getId().equals(owner.getId())) {
             throw new CustomException(ErrorCode.CANNOT_RESIGN_OWNER);
         }
+        resign(employee, owner);
+    }
+
+    // 근무자 본인의 즉시 퇴사 (근무지 관리 화면). 사장의 퇴직 처리와 같은 결과
+    @Transactional
+    public void resignBySelf(Long employeeId, User user) {
+        Employee me = employeeRepository.findById(employeeId)
+                .filter(e -> e.getLinkStatus() == LinkStatus.LINKED
+                        && e.getLinkedUser() != null && e.getLinkedUser().getId().equals(user.getId()))
+                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+        if (me.getStore().getOwner().getId().equals(user.getId())) {
+            throw new CustomException(ErrorCode.CANNOT_RESIGN_OWNER);
+        }
+        resign(me, user);
+    }
+
+    // 퇴사 공통: 퇴사 상태 + 매장 접근 해제 → 퇴사일 이후 기록 없는 예정 근무 정리 → 피드
+    private void resign(Employee employee, User actor) {
         employee.deactivate();
         shiftRepository.deleteUnrecordedAfter(employee, employee.getResignedOn());
-        publisher.publishEvent(new StoreActivityEvent(store, owner, SystemEventType.MEMBER_LEFT,
+        publisher.publishEvent(new StoreActivityEvent(employee.getStore(), actor, SystemEventType.MEMBER_LEFT,
                 employee.getName() + "님이 퇴사했어요"));
     }
 

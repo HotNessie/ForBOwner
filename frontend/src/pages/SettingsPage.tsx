@@ -6,6 +6,7 @@ import { storeApi } from '../api/stores'
 import { partApi, type Part } from '../api/parts'
 import { hhmm } from '../lib/date'
 import Sheet from '../components/ui/Sheet'
+import { StoreFields, EMPTY_STORE, toStoreInput, NewStoreSheet } from '../components/store/StoreForm'
 import { toast } from '../store/toastStore'
 
 const inputClass =
@@ -13,7 +14,7 @@ const inputClass =
 
 export default function SettingsPage() {
   const storeId = useStoreStore((s) => s.currentStoreId)
-  const { fetchStores, selectStore } = useStoreStore()
+  const { fetchStores } = useStoreStore()
   const qc = useQueryClient()
 
   const [deleting, setDeleting] = useState(false)
@@ -90,38 +91,10 @@ export default function SettingsPage() {
     setPartModal({ edit })
   }
 
-  // ---- 새 매장 ----
+  // ---- 새 매장 (매장이 하나도 없을 때) ----
   const [newStoreOpen, setNewStoreOpen] = useState(false)
-  const [newStore, setNewStore] = useState(EMPTY_STORE)
-
-  const createStoreM = useMutation({
-    mutationFn: () =>
-      storeApi.create(toStoreInput(newStore)),
-    onSuccess: async (created) => {
-      await fetchStores('OWNER')
-      selectStore(created.id) // 새 매장으로 전환
-      setNewStoreOpen(false)
-    },
-  })
-
-  const openNewStore = () => {
-    setNewStore(EMPTY_STORE)
-    setNewStoreOpen(true)
-  }
-
-  // 새 매장 모달 (매장 유무와 관계없이 사용)
-  const newStoreModal = newStoreOpen && (
-    <Sheet title="새 매장 추가" onClose={() => setNewStoreOpen(false)}>
-      <StoreFields value={newStore} onChange={setNewStore} />
-      <button
-        onClick={() => createStoreM.mutate()}
-        disabled={!newStore.name.trim() || createStoreM.isPending}
-        className="mt-4 w-full rounded-lg bg-primary py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-40"
-      >
-        추가하기
-      </button>
-    </Sheet>
-  )
+  const openNewStore = () => setNewStoreOpen(true)
+  const newStoreModal = newStoreOpen && <NewStoreSheet onClose={() => setNewStoreOpen(false)} />
 
   // 매장이 하나도 없으면 매장 추가만 안내
   if (!storeId) {
@@ -198,22 +171,6 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {/* 매장 추가 */}
-      <section className="rounded-lg border border-border bg-surface p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-content">다른 매장</h3>
-            <p className="text-xs text-content-muted">새 매장을 추가하면 헤더에서 전환할 수 있습니다.</p>
-          </div>
-          <button
-            onClick={openNewStore}
-            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs text-content-muted hover:text-content"
-          >
-            <Plus size={13} /> 매장 추가
-          </button>
-        </div>
-      </section>
-
       {/* 매장 삭제 */}
       <section className="rounded-lg border border-danger/40 bg-surface p-4">
         <div className="flex items-center justify-between gap-3">
@@ -280,53 +237,6 @@ export default function SettingsPage() {
 
       {newStoreModal}
     </div >
-  )
-}
-
-// 매장 정보 입력값 (입력칸은 문자열로 다루고 저장할 때 변환)
-type StoreForm = { name: string; address: string; phone: string; wage: string }
-const EMPTY_STORE: StoreForm = { name: '', address: '', phone: '', wage: '' }
-const toStoreInput = (f: StoreForm) => ({
-  name: f.name.trim(),
-  address: f.address.trim() || null,
-  phone: f.phone.trim() || null,
-  defaultHourlyWage: f.wage ? Number(f.wage) : null,
-})
-
-// 매장 이름/주소/전화/기본 시급 입력 묶음 (정보 수정·새 매장 공용)
-function StoreFields({ value, onChange }: { value: StoreForm; onChange: (v: StoreForm) => void }) {
-  return (
-    <div className="space-y-3">
-      <div>
-        <label className="mb-1 block text-sm text-content-muted">매장명</label>
-        <input value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} className={inputClass} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm text-content-muted">주소</label>
-        <input
-          value={value.address}
-          onChange={(e) => onChange({ ...value, address: e.target.value })}
-          className={inputClass}
-        />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm text-content-muted">전화번호</label>
-        <input value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} className={inputClass} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm text-content-muted">기본 시급 (원)</label>
-        <input
-          type="number"
-          value={value.wage}
-          onChange={(e) => onChange({ ...value, wage: e.target.value })}
-          className={inputClass}
-          placeholder="10030"
-        />
-        <p className="mt-1 text-xs text-content-subtle">
-          연동 요청을 승인하며 근무자 프로필을 새로 만들 때 이 시급으로 등록됩니다.
-        </p>
-      </div>
-    </div>
   )
 }
 

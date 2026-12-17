@@ -13,6 +13,8 @@ import RegisterPage from './pages/RegisterPage'
 import PrepListPage from './pages/PrepListPage'
 import SchedulePage from './pages/SchedulePage'
 import MySchedulePage from './pages/MySchedulePage'
+import MorePage from './pages/MorePage'
+import MoreSubLayout from './components/layout/MoreSubLayout'
 import EmployeesPage from './pages/EmployeesPage'
 import CommunityPage from './pages/CommunityPage'
 import SettingsPage from './pages/SettingsPage'
@@ -86,9 +88,13 @@ export default function App() {
             <Route path="/community" element={<CommunityPage />} />
             <Route path="/recipes" element={<RecipesPage />} />
             <Route path="/purchase" element={<PurchasePage />} />
-            <Route path="/employees" element={<EmployeesPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/my-stores" element={<MyStoresPage />} />
+            <Route path="/more" element={<MorePage />} />
+            {/* 더보기 하위 화면: 위에 "더보기" 돌아가기 링크 */}
+            <Route element={<MoreSubLayout />}>
+              <Route path="/employees" element={<EmployeesPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/my-stores" element={<MyStoresPage />} />
+            </Route>
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

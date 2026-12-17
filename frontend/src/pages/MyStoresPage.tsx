@@ -6,14 +6,15 @@ import { meApi, type MyProfile } from '../api/me'
 import { useStoreStore } from '../store/storeStore'
 import { confirmDialog } from '../store/confirmStore'
 import { toast } from '../store/toastStore'
+import { SHIFT_QUERY_KEYS } from '../api/shifts'
 
 const inputClass =
   'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-content placeholder:text-content-subtle focus:border-primary focus:outline-none'
 
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 
-// 근무자의 내 매장 화면
-//  - 연동된 매장: 매장별 내 프로필 (이름·포지션은 직접 수정, 시급·입사일은 사장만)
+// 근무자의 근무지 관리 화면 (더보기 > 근무지 관리)
+//  - 근무 중인 매장: 매장별 내 프로필 (이름·포지션은 직접 수정, 시급·입사일은 사장만) + 즉시 퇴사
 //  - 승인 대기: 보낸 연동 요청 (취소 가능)
 //  - 지난 매장: 퇴사한 매장. 매장 기능은 닫히고 본인 근무·급여 기록만 볼 수 있음
 //  - 매장 찾기: 매장명으로 검색 → 주소로 구분해 연동 요청
@@ -59,7 +60,7 @@ export default function MyStoresPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       {/* 연동된 매장 */}
       <section>
-        <h3 className="mb-2 text-sm font-semibold text-content">내 매장</h3>
+        <h3 className="mb-2 text-sm font-semibold text-content">근무 중인 매장</h3>
         {profiles.length === 0 ? (
           <p className="text-sm text-content-muted">연동된 매장이 없습니다. 아래에서 매장을 찾아 연동을 요청하세요.</p>
         ) : (
@@ -197,6 +198,29 @@ function ProfileCard({ profile: p }: { profile: MyProfile }) {
   const [name, setName] = useState(p.name)
   const [position, setPosition] = useState(p.position ?? '')
 
+  const fetchStores = useStoreStore((s) => s.fetchStores)
+  const resignM = useMutation({
+    mutationFn: () => meApi.resign(p.employeeId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['myProfiles'] })
+      qc.invalidateQueries({ queryKey: ['myPastProfiles'] })
+      SHIFT_QUERY_KEYS.forEach((queryKey) => qc.invalidateQueries({ queryKey }))
+      fetchStores('EMPLOYEE') // 헤더 매장 목록에서 제외
+      toast(`${p.storeName}에서 퇴사했습니다.`, 'success')
+    },
+  })
+  const confirmResign = async () => {
+    const ok = await confirmDialog({
+      message:
+        `${p.storeName}에서 퇴사할까요?\n` +
+        '오늘이 퇴사일로 기록되고, 내일부터의 예정 근무가 삭제됩니다.\n' +
+        '매장에는 더 이상 접근할 수 없지만, 지난 근무·급여 기록은 "지난 매장"에서 볼 수 있습니다.',
+      confirmText: '퇴사',
+      danger: true,
+    })
+    if (ok) resignM.mutate()
+  }
+
   const saveM = useMutation({
     mutationFn: () => meApi.updateProfile(p.employeeId, { name: name.trim(), position: position.trim() || null }),
     onSuccess: () => {
@@ -224,6 +248,15 @@ function ProfileCard({ profile: p }: { profile: MyProfile }) {
             className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-content"
           >
             <Pencil size={12} /> 수정
+          </button>
+        )}
+        {!editing && (
+          <button
+            onClick={confirmResign}
+            disabled={resignM.isPending}
+            className="shrink-0 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-danger disabled:opacity-40"
+          >
+            퇴사
           </button>
         )}
       </div>
