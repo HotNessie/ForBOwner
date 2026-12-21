@@ -13,6 +13,7 @@ public enum SystemEventType {
     CLOCK_OUT(PushScope.NONE),        // 퇴근 (버튼으로 누른 것만)
     SHIFT_OFF(PushScope.NONE),        // 휴무 처리·취소 (사장)
     SUBSTITUTE(PushScope.NONE),       // 대타: 사장이 근무의 근무자를 바꿈
+    SHIFT_DELETED(PushScope.NONE),    // 근무 삭제 (사장 또는 본인)
     SWAP_ACCEPTED(PushScope.TARGET_ONLY), // 대타 요청 성사 (요청자에게는 SwapRequestService가 직접 푸시)
     MEMBER_JOINED(PushScope.NONE),    // 근무자 합류 (연동 승인)
     MEMBER_LEFT(PushScope.NONE),      // 근무자 퇴사

@@ -221,7 +221,9 @@ public class ShiftService {
   @Transactional
   public void delete(Long storeId, Long shiftId, User user) {
     Access a = access(storeId, user);
-    shiftRepository.delete(findAllowed(a, shiftId));
+    Shift shift = findAllowed(a, shiftId);
+    shiftFeed.deleted(shift, user); // 피드: 근무 삭제 (지운 사람 포함)
+    shiftRepository.delete(shift);
   }
 
   // ---- 다른 도메인에서 쓰는 조회 (대타 요청) ----
