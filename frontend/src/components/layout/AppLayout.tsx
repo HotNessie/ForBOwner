@@ -61,7 +61,7 @@ export default function AppLayout() {
         <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border p-3 gap-1">
           {nav.map((item) => (
             <NavLink key={item.path} to={item.path} className={({ isActive: a }) => linkClass(isActive(item, a))}>
-              <item.icon size={18} />
+              <item.icon size={18} className={item.iconClass} />
               {item.label}
             </NavLink>
           ))}
@@ -86,7 +86,7 @@ export default function AppLayout() {
               ].join(' ')
             }
           >
-            <item.icon size={20} />
+            <item.icon size={20} className={item.iconClass} />
             {item.short ?? item.label}
           </NavLink>
         ))}

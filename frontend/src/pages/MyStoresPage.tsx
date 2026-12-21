@@ -58,73 +58,6 @@ export default function MyStoresPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      {/* 연동된 매장 */}
-      <section>
-        <h3 className="mb-2 text-sm font-semibold text-content">근무 중인 매장</h3>
-        {profiles.length === 0 ? (
-          <p className="text-sm text-content-muted">연동된 매장이 없습니다. 아래에서 매장을 찾아 연동을 요청하세요.</p>
-        ) : (
-          <ul className="space-y-2">
-            {profiles.map((p) => (
-              <ProfileCard key={p.employeeId} profile={p} />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* 승인 대기 */}
-      {requests.length > 0 && (
-        <section>
-          <h3 className="mb-2 text-sm font-semibold text-content">승인 대기</h3>
-          <ul className="space-y-2">
-            {requests.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-content">{r.storeName}</p>
-                  {r.storeAddress && <p className="truncate text-xs text-content-muted">{r.storeAddress}</p>}
-                </div>
-                <span className="shrink-0 text-xs text-warning">승인 대기</span>
-                <button
-                  onClick={async () => {
-                    if (await confirmDialog({ message: `${r.storeName} 연동 요청을 취소할까요?`, confirmText: '요청 취소' }))
-                      cancelM.mutate(r.id)
-                  }}
-                  className="shrink-0 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-danger"
-                >
-                  취소
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* 지난 매장 (퇴사) */}
-      {pastProfiles.length > 0 && (
-        <section>
-          <h3 className="mb-2 text-sm font-semibold text-content">지난 매장</h3>
-          <ul className="space-y-2">
-            {pastProfiles.map((p) => (
-              <li key={p.employeeId} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-content">{p.storeName}</p>
-                  <p className="truncate text-xs text-content-muted">
-                    {p.hiredOn ?? '?'} ~ {p.resignedOn} 근무
-                  </p>
-                </div>
-                {/* 퇴사한 달의 내 근무 일정으로 이동 (지난 근무·급여 확인) */}
-                <Link
-                  to={`/my-schedule?month=${(p.resignedOn ?? '').slice(0, 7)}`}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-content"
-                >
-                  <CalendarClock size={12} /> 기록 보기
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {/* 매장 찾기 */}
       <section>
         <h3 className="mb-2 text-sm font-semibold text-content">매장 찾기</h3>
@@ -187,6 +120,74 @@ export default function MyStoresPage() {
           </div>
         )}
       </section>
+
+      {/* 연동된 매장 */}
+      <section>
+        <h3 className="mb-2 text-sm font-semibold text-content">근무 중인 매장</h3>
+        {profiles.length === 0 ? (
+          <p className="text-sm text-content-muted">연동된 매장이 없습니다. 위에서 매장을 찾아 연동을 요청하세요.</p>
+        ) : (
+          <ul className="space-y-2">
+            {profiles.map((p) => (
+              <ProfileCard key={p.employeeId} profile={p} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* 승인 대기 */}
+      {requests.length > 0 && (
+        <section>
+          <h3 className="mb-2 text-sm font-semibold text-content">승인 대기</h3>
+          <ul className="space-y-2">
+            {requests.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-content">{r.storeName}</p>
+                  {r.storeAddress && <p className="truncate text-xs text-content-muted">{r.storeAddress}</p>}
+                </div>
+                <span className="shrink-0 text-xs text-warning">승인 대기</span>
+                <button
+                  onClick={async () => {
+                    if (await confirmDialog({ message: `${r.storeName} 연동 요청을 취소할까요?`, confirmText: '요청 취소' }))
+                      cancelM.mutate(r.id)
+                  }}
+                  className="shrink-0 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-danger"
+                >
+                  취소
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* 지난 매장 (퇴사) */}
+      {pastProfiles.length > 0 && (
+        <section>
+          <h3 className="mb-2 text-sm font-semibold text-content">지난 매장</h3>
+          <ul className="space-y-2">
+            {pastProfiles.map((p) => (
+              <li key={p.employeeId} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-content">{p.storeName}</p>
+                  <p className="truncate text-xs text-content-muted">
+                    {p.hiredOn ?? '?'} ~ {p.resignedOn} 근무
+                  </p>
+                </div>
+                {/* 퇴사한 달의 내 근무 일정으로 이동 (지난 근무·급여 확인) */}
+                <Link
+                  to={`/my-schedule?month=${(p.resignedOn ?? '').slice(0, 7)}`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-content-muted hover:text-content"
+                >
+                  <CalendarClock size={12} /> 기록 보기
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
     </div>
   )
 }

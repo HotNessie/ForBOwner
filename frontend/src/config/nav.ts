@@ -15,6 +15,7 @@ export interface NavItem {
   short?: string // 모바일 하단 탭용 짧은 라벨 (없으면 label 사용)
   icon: LucideIcon
   match?: string[] // 이 경로들에 있을 때도 활성으로 표시 (더보기의 하위 화면)
+  iconClass?: string // 아이콘 추가 스타일 (점 3개 아이콘처럼 작아 보이는 경우 확대)
 }
 
 // 사장·근무자 공통 메뉴
@@ -33,7 +34,7 @@ const COMMON_NAV: NavItem[] = [
 // 더보기: 자주 쓰지 않는 기능 모음 (근무자·매장 설정·근무지 관리·계정)
 //  하위 화면(/employees 등)에 있을 때도 더보기 탭이 켜져 있도록 match에 등록
 export const MORE_SUB_PATHS = ['/employees', '/settings', '/my-stores']
-const MORE_NAV: NavItem = { path: '/more', label: '더보기', icon: MoreHorizontal, match: MORE_SUB_PATHS }
+const MORE_NAV: NavItem = { path: '/more', label: '더보기', icon: MoreHorizontal, iconClass: 'scale-150', match: MORE_SUB_PATHS }
 
 export const OWNER_NAV: NavItem[] = [...COMMON_NAV, MORE_NAV]
 export const EMPLOYEE_NAV: NavItem[] = [...COMMON_NAV, MORE_NAV]
