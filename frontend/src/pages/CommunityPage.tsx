@@ -8,11 +8,8 @@ import { swapApi, type SwapRequest } from '../api/swap'
 import { feedApi, type FeedItem } from '../api/feed'
 import { confirmDialog } from '../store/confirmStore'
 
-// 대타/교대 요청 한 줄 요약
-const swapText = (s: SwapRequest) =>
-  s.type === 'EXCHANGE'
-    ? `${s.date} ${s.shiftLabel} ↔ ${s.targetDate} ${s.targetShiftLabel} 교대`
-    : `${s.date} ${s.shiftLabel} 대타`
+// 대타 요청 한 줄 요약
+const swapText = (s: SwapRequest) => `${s.date} ${s.shiftLabel} 대타`
 
 const fmtTime = (iso: string) => {
   const d = new Date(iso)

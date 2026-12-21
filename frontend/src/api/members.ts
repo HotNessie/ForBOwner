@@ -1,6 +1,6 @@
 import { api } from '../lib/axios'
 
-// 매장 멤버(근무자) 최소 정보 - 대타/교대 대상 선택용
+// 매장 멤버(근무자) 최소 정보 - 대타 대상 선택용
 export interface Member {
   employeeId: number
   name: string

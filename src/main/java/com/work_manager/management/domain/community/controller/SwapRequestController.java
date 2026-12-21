@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// 교대 쪽지 (근무자 간). 수락 시 대타가 달력에 자동 반영
+// 대타 쪽지 (근무자 간). 수락 시 대타가 달력에 자동 반영
 @RestController
 @RequestMapping("/api/stores/{storeId}/swap-requests")
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class SwapRequestController {
 
     private final SwapRequestService swapRequestService;
 
-    // GET - 내가 보냈거나 받은 교대 요청
+    // GET - 내가 보냈거나 받은 대타 요청
     @GetMapping
     public ResponseEntity<ApiResponse<List<SwapRequestResponse>>> getMyRequests(
             @PathVariable Long storeId,
@@ -30,7 +30,7 @@ public class SwapRequestController {
         return ResponseEntity.ok(ApiResponse.ok(swapRequestService.getMyRequests(storeId, user)));
     }
 
-    // POST - 교대 요청 보내기
+    // POST - 대타 요청 보내기
     @PostMapping
     public ResponseEntity<ApiResponse<SwapRequestResponse>> create(
             @PathVariable Long storeId,
@@ -65,6 +65,6 @@ public class SwapRequestController {
             @PathVariable Long swapId,
             @AuthenticationPrincipal User user) {
         swapRequestService.withdraw(storeId, swapId, user);
-        return ResponseEntity.ok(ApiResponse.ok("교대 요청을 철회했습니다."));
+        return ResponseEntity.ok(ApiResponse.ok("대타 요청을 철회했습니다."));
     }
 }

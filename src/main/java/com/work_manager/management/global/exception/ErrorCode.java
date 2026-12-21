@@ -57,11 +57,11 @@ public enum ErrorCode {
 
     // Community
     NOT_STORE_MEMBER(HttpStatus.FORBIDDEN, "이 매장의 근무자가 아닙니다."),
-    SWAP_REQUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "교대 요청을 찾을 수 없습니다."),
-    NOT_SWAP_TARGET(HttpStatus.FORBIDDEN, "교대 요청의 대상자만 응답할 수 있습니다."),
-    NOT_SWAP_REQUESTER(HttpStatus.FORBIDDEN, "교대 요청을 보낸 사람만 철회할 수 있습니다."),
-    INVALID_SWAP_STATE(HttpStatus.BAD_REQUEST, "이미 처리된 교대 요청입니다."),
-    INVALID_SWAP_SHIFT(HttpStatus.BAD_REQUEST, "교대할 근무가 올바르지 않거나 요청 이후 바뀌었습니다."),
+    SWAP_REQUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "대타 요청을 찾을 수 없습니다."),
+    NOT_SWAP_TARGET(HttpStatus.FORBIDDEN, "대타 요청의 대상자만 응답할 수 있습니다."),
+    NOT_SWAP_REQUESTER(HttpStatus.FORBIDDEN, "대타 요청을 보낸 사람만 철회할 수 있습니다."),
+    INVALID_SWAP_STATE(HttpStatus.BAD_REQUEST, "이미 처리된 대타 요청입니다."),
+    INVALID_SWAP_SHIFT(HttpStatus.BAD_REQUEST, "대타 근무가 올바르지 않거나 요청 이후 바뀌었습니다."),
 
     // 출퇴근
     ALREADY_WORKING(HttpStatus.CONFLICT, "이미 출근한 상태입니다."),

@@ -261,7 +261,7 @@ function DeleteStoreSheet({ storeId, storeName, onClose }: { storeId: number; st
       <p className="mb-2 text-sm text-content">아래 데이터가 모두 삭제되며 되돌릴 수 없습니다.</p>
       <ul className="mb-4 list-disc space-y-1 pl-4 text-sm text-content-muted">
         <li>근무자 프로필, 근무·출퇴근 기록, 급여 내역</li>
-        <li>피드, 교대 요청, PrepList, 레시피·메뉴얼, 재고·발주</li>
+        <li>피드, 대타 요청, PrepList, 레시피·메뉴얼, 재고·발주</li>
         <li>퇴사한 근무자를 포함해 근무자들도 이 매장의 기록을 더 이상 볼 수 없습니다.</li>
       </ul>
       <label className="mb-1 block text-sm text-content-muted">

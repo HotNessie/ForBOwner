@@ -46,7 +46,7 @@ public class ShiftFeed {
     publisher.publishEvent(new StoreActivityEvent(s.getStore(), actor, type, content));
   }
 
-  // "12/3(수)" (교대 피드에서도 사용)
+  // "12/3(수)"
   public static String whenOf(Shift s) {
     LocalDate d = s.getWorkDate();
     return d.getMonthValue() + "/" + d.getDayOfMonth() + "("

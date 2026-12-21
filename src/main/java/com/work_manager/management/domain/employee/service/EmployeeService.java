@@ -43,7 +43,7 @@ public class EmployeeService {
                 .toList();
     }
 
-    // 매장 멤버 목록 (사장 + LINKED 근무자 접근). 대타/교대 대상 선택용, 시급 등은 제외
+    // 매장 멤버 목록 (사장 + LINKED 근무자 접근). 대타 대상 선택용, 시급 등은 제외
     public List<MemberResponse> getMembers(Long storeId, User user) {
         Store store = storeService.findAccessibleStore(storeId, user);
         return employeeRepository.findAllByStoreAndStatus(store, EmployeeStatus.ACTIVE).stream()
@@ -129,7 +129,7 @@ public class EmployeeService {
                 employee.getName() + "님이 퇴사했어요"));
     }
 
-    // 해당 매장 소속 알바생인지 검증 (근무, 교대 서비스에서 재사용)
+    // 해당 매장 소속 알바생인지 검증 (근무, 대타 서비스에서 재사용)
     public Employee findEmployeeInStore(Long employeeId, Store store) {
         return employeeRepository.findByIdAndStore(employeeId, store)
                 .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));

@@ -96,7 +96,7 @@ export default function SchedulePage() {
     enabled: !!storeId && role === 'EMPLOYEE',
   })
 
-  // 본인 employeeId (사장·근무자 공통) - /me/profiles에서 이 매장 프로필. 대타/교대·본인근무 강조에 사용
+  // 본인 employeeId (사장·근무자 공통) - /me/profiles에서 이 매장 프로필. 대타·본인근무 강조에 사용
   const { data: profiles } = useQuery({
     queryKey: ['myProfiles'],
     queryFn: () => meApi.profiles(),
@@ -397,14 +397,13 @@ export default function SchedulePage() {
       {isLoading && <p className="mt-2 text-sm text-content-muted">불러오는 중...</p>}
       {isError && <p className="mt-2 text-sm text-danger">달력을 불러오지 못했습니다.</p>}
 
-      {/* 날짜 상세 모달 (근무 목록 + 대타/교대/휴무/수정). 수정 화면으로 바로 열 때는 근무를 불러온 뒤에 연다 */}
+      {/* 날짜 상세 모달 (근무 목록 + 대타/휴무/수정). 수정 화면으로 바로 열 때는 근무를 불러온 뒤에 연다 */}
       {modalDate && !(initialEdit && isLoading) && (
         <DayDetailModal
           key={`${modalDate}:${initialEdit?.shiftId ?? ''}`}
           storeId={storeId}
           date={modalDate}
           shifts={modalShifts}
-          monthShifts={shifts}
           isOwner={isOwner}
           myEmployeeId={myEmployeeId}
           initialEdit={initialEdit}

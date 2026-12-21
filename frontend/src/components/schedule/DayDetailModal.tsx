@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { X, ChevronLeft, Repeat, ArrowLeftRight, Plus, Ban, Undo2, Pencil } from 'lucide-react'
+import { X, ChevronLeft, Repeat, Plus, Ban, Undo2, Pencil } from 'lucide-react'
 import Dropdown from '../ui/Dropdown'
 import { confirmDialog } from '../../store/confirmStore'
 import { toISODate } from '../../lib/date'
@@ -19,7 +19,7 @@ import {
 } from '../../api/shifts'
 import ShiftForm from './ShiftForm'
 
-type Mode = 'view' | 'substitute' | 'exchange' | 'form'
+type Mode = 'view' | 'substitute' | 'form'
 
 // 열자마자 특정 근무의 수정 화면을 띄울 때 (출퇴근 버튼의 퇴근 누락·지난 예정 근무 입력)
 export interface InitialEdit {
@@ -31,7 +31,6 @@ interface Props {
   storeId: number
   date: string
   shifts: Shift[] // 그날 근무 (휴무 포함)
-  monthShifts: Shift[] // 교대 상대의 다른 날 근무를 고르기 위한 이번 달 전체 근무
   isOwner: boolean
   myEmployeeId?: number
   initialEdit?: InitialEdit
@@ -70,7 +69,6 @@ export default function DayDetailModal({
   storeId,
   date,
   shifts,
-  monthShifts,
   isOwner,
   myEmployeeId,
   initialEdit,
@@ -85,11 +83,10 @@ export default function DayDetailModal({
   const [editing, setEditing] = useState<Shift | undefined>(initialShift)
   const [fillPlanned, setFillPlanned] = useState(initialEdit?.fillPlanned ?? false)
 
-  // 대타·교대: 내가 넘길 근무 + 대상자 + 메모, 교대는 맞바꿀 상대 근무
+  // 대타: 내가 넘길 근무 + 대상자 + 메모
   const [subShift, setSubShift] = useState<Shift | null>(null)
   const [targetId, setTargetId] = useState<number | null>(null)
   const [message, setMessage] = useState('')
-  const [exShiftId, setExShiftId] = useState<number | null>(null)
 
   const { data: members = [] } = useQuery({
     queryKey: ['members', storeId],
@@ -102,12 +99,10 @@ export default function DayDetailModal({
   }
 
   const swapM = useMutation({
-    mutationFn: (type: 'SUBSTITUTE' | 'EXCHANGE') =>
+    mutationFn: () =>
       swapApi.create(storeId, {
-        type,
         targetEmployeeId: targetId!,
         shiftId: subShift!.id,
-        targetShiftId: type === 'EXCHANGE' ? exShiftId! : undefined,
         message: message.trim() || undefined,
       }),
     onSuccess: () => {
@@ -126,17 +121,11 @@ export default function DayDetailModal({
     .filter((m) => m.employeeId !== myEmployeeId)
     .map((m) => ({ value: m.employeeId, label: m.name }))
 
-  // 교대 상대의 근무 후보: 이번 달 대상자의 근무 (휴무 제외)
-  const targetShiftOptions = monthShifts
-    .filter((s) => s.employeeId === targetId && s.type !== 'OFF')
-    .map((s) => ({ value: s.id, label: [s.workDate, s.partName, plannedLabel(s)].filter(Boolean).join(' ') }))
-
-  const startSwap = (s: Shift, m: 'substitute' | 'exchange') => {
+  const startSwap = (s: Shift) => {
     setSubShift(s)
     setTargetId(null)
-    setExShiftId(null)
     setMessage('')
-    setMode(m)
+    setMode('substitute')
   }
 
   const openForm = (s?: Shift) => {
@@ -193,24 +182,16 @@ export default function DayDetailModal({
                       </div>
                       <ActualLine s={s} todayISO={todayISO} />
 
-                      {/* 액션: 내 근무면 대타·교대(오늘 이후), 사장이면 휴무 처리, 본인·사장은 수정 */}
+                      {/* 액션: 내 근무면 대타(오늘 이후), 사장이면 휴무 처리, 본인·사장은 수정 */}
                       {(isMine || isOwner) && (
                         <div className="mt-2 flex flex-wrap gap-2">
                           {isMine && !off && s.workDate >= todayISO && (
-                            <>
-                              <button
-                                onClick={() => startSwap(s, 'substitute')}
-                                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-content-muted hover:text-content"
-                              >
-                                <Repeat size={13} /> 대타
-                              </button>
-                              <button
-                                onClick={() => startSwap(s, 'exchange')}
-                                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-content-muted hover:text-content"
-                              >
-                                <ArrowLeftRight size={13} /> 교대
-                              </button>
-                            </>
+                            <button
+                              onClick={() => startSwap(s)}
+                              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-content-muted hover:text-content"
+                            >
+                              <Repeat size={13} /> 대타
+                            </button>
                           )}
                           {isOwner && (
                             <button
@@ -269,44 +250,24 @@ export default function DayDetailModal({
           />
         )}
 
-        {/* 대타 / 교대 요청 */}
-        {(mode === 'substitute' || mode === 'exchange') && subShift && (
+        {/* 대타 요청 */}
+        {mode === 'substitute' && subShift && (
           <div className="space-y-4">
             <p className="text-sm text-content-muted">
               내 <span className="text-content">{subShift.partName ?? plannedLabel(subShift)}</span> · {date} 근무를{' '}
-              {mode === 'substitute' ? '대신할 사람에게 요청합니다.' : '상대의 다른 근무와 맞바꿉니다.'}
+              대신할 사람에게 요청합니다.
             </p>
             <div>
               <p className="mb-1 text-sm font-medium text-content-muted">
-                {mode === 'substitute' ? '대상 근무자' : '교대 상대'}
+                대상 근무자
               </p>
               <Dropdown
                 value={targetId}
                 options={targetOptions}
-                onChange={(v) => {
-                  setTargetId(Number(v))
-                  setExShiftId(null) // 상대가 바뀌면 근무 선택 초기화
-                }}
+                onChange={(v) => setTargetId(Number(v))}
                 placeholder="근무자 선택"
               />
             </div>
-            {mode === 'exchange' && (
-              <div>
-                <p className="mb-1 text-sm font-medium text-content-muted">맞바꿀 상대 근무</p>
-                {targetId == null ? (
-                  <p className="text-sm text-content-subtle">상대를 먼저 선택하세요.</p>
-                ) : targetShiftOptions.length === 0 ? (
-                  <p className="text-sm text-content-subtle">이번 달에 선택할 상대 근무가 없습니다.</p>
-                ) : (
-                  <Dropdown
-                    value={exShiftId}
-                    options={targetShiftOptions}
-                    onChange={(v) => setExShiftId(Number(v))}
-                    placeholder="상대 근무 선택"
-                  />
-                )}
-              </div>
-            )}
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -315,11 +276,11 @@ export default function DayDetailModal({
               className="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-sm text-content placeholder:text-content-subtle focus:border-primary focus:outline-none"
             />
             <button
-              onClick={() => swapM.mutate(mode === 'substitute' ? 'SUBSTITUTE' : 'EXCHANGE')}
-              disabled={!targetId || (mode === 'exchange' && !exShiftId) || swapM.isPending}
+              onClick={() => swapM.mutate()}
+              disabled={!targetId || swapM.isPending}
               className="w-full rounded-lg bg-primary py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-40"
             >
-              {mode === 'substitute' ? '대타 요청 보내기' : '교대 요청 보내기'}
+              대타 요청 보내기
             </button>
           </div>
         )}

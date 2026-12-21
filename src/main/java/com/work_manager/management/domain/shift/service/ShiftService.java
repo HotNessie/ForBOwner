@@ -224,7 +224,7 @@ public class ShiftService {
     shiftRepository.delete(findAllowed(a, shiftId));
   }
 
-  // ---- 다른 도메인에서 쓰는 조회 (교대 요청) ----
+  // ---- 다른 도메인에서 쓰는 조회 (대타 요청) ----
 
   public Shift findInStore(Long shiftId, Store store) {
     return shiftRepository.findByIdAndStore(shiftId, store)

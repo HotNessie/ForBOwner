@@ -34,7 +34,7 @@ public class EmployeeController {
         return ResponseEntity.ok(ApiResponse.ok(employees));
     }
 
-    // GET /api/stores/{storeId}/employees/members - 매장 멤버 목록 (사장+근무자, 대타/교대 대상 선택용)
+    // GET /api/stores/{storeId}/employees/members - 매장 멤버 목록 (사장+근무자, 대타 대상 선택용)
     @GetMapping("/members")
     public ResponseEntity<ApiResponse<List<MemberResponse>>> getMembers(
             @PathVariable Long storeId,

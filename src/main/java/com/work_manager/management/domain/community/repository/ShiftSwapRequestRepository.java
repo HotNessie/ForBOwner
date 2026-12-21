@@ -14,7 +14,7 @@ public interface ShiftSwapRequestRepository extends JpaRepository<ShiftSwapReque
 
     Optional<ShiftSwapRequest> findByIdAndStore(Long id, Store store);
 
-    // 내가 보냈거나 받은 교대 요청 (근무자 프로필 기준, 최신순)
+    // 내가 보냈거나 받은 대타 요청 (근무자 프로필 기준, 최신순)
     @Query("""
             SELECT s FROM ShiftSwapRequest s
             WHERE s.store = :store AND (s.requester = :employee OR s.target = :employee)

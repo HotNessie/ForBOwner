@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter;
 //    → 나중에 파트 시간을 바꿔도 이미 만든 근무는 바뀌지 않는다
 //  - 실제(clockIn~clockOut)는 출퇴근 버튼, 직접 입력, 자정 자동 확정으로 채운다
 //  - 하루에 근무가 두 번이면 행도 두 개 (예: 오전, 오후)
-//  - 대타·교대는 employee를 바꾼다
+//  - 대타는 employee를 바꾼다
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -121,7 +121,7 @@ public class Shift extends BaseEntity {
     this.type = type;
   }
 
-  // 대타·교대: 근무자 교체. 일하는 사람이 바뀌므로 시급도 그 사람의 시급으로
+  // 대타: 근무자 교체. 일하는 사람이 바뀌므로 시급도 그 사람의 시급으로
   public void changeEmployee(Employee employee) {
     this.employee = employee;
     this.hourlyWage = employee.getHourlyWage();

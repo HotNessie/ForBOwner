@@ -49,7 +49,7 @@ public class StoreService {
         .build();
     Store saved = storeRepository.save(store);
 
-    // 사장 본인을 근무자로 등록 (본인 근무 배정·교대/대타 신청이 가능해짐)
+    // 사장 본인을 근무자로 등록 (본인 근무 배정·대타 신청이 가능해짐)
     Employee ownerProfile = Employee.builder()
         .store(saved)
         .name(owner.getName())

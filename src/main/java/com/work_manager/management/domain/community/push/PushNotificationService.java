@@ -36,7 +36,7 @@ public class PushNotificationService {
         pushSender.send(tokens, title, body);
     }
 
-    // 특정 유저 1명에게 직접 푸시 (교대 쪽지 등 TARGET_ONLY)
+    // 특정 유저 1명에게 직접 푸시 (대타 쪽지 등 TARGET_ONLY)
     public void notifyUser(User target, String title, String body) {
         List<DeviceToken> tokens = deviceTokenRepository.findAllByUserIn(List.of(target));
         pushSender.send(tokens, title, body);

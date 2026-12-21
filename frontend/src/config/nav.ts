@@ -34,7 +34,7 @@ const COMMON_NAV: NavItem[] = [
 // 더보기: 자주 쓰지 않는 기능 모음 (근무자·매장 설정·근무지 관리·계정)
 //  하위 화면(/employees 등)에 있을 때도 더보기 탭이 켜져 있도록 match에 등록
 export const MORE_SUB_PATHS = ['/employees', '/settings', '/my-stores']
-const MORE_NAV: NavItem = { path: '/more', label: '더보기', icon: MoreHorizontal, iconClass: 'scale-150', match: MORE_SUB_PATHS }
+const MORE_NAV: NavItem = { path: '/more', label: '더보기', icon: MoreHorizontal, iconClass: 'scale-125', match: MORE_SUB_PATHS }
 
 export const OWNER_NAV: NavItem[] = [...COMMON_NAV, MORE_NAV]
 export const EMPLOYEE_NAV: NavItem[] = [...COMMON_NAV, MORE_NAV]

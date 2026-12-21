@@ -1,11 +1,9 @@
 import { api } from '../lib/axios'
 
-export type SwapType = 'SUBSTITUTE' | 'EXCHANGE'
 export type SwapStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED'
 
 export interface SwapRequest {
   id: number
-  type: SwapType
   requesterEmployeeId: number
   requesterName: string
   targetEmployeeId: number
@@ -13,19 +11,13 @@ export interface SwapRequest {
   shiftId: number
   date: string
   shiftLabel: string // "오전 09:00~14:00"
-  // 교대(EXCHANGE) 전용: 맞바꿀 상대 근무
-  targetShiftId: number | null
-  targetDate: string | null
-  targetShiftLabel: string | null
   message: string | null
   status: SwapStatus
 }
 
 export interface SwapCreateInput {
-  type: SwapType
   targetEmployeeId: number
   shiftId: number // 넘길 내 근무
-  targetShiftId?: number // 교대(EXCHANGE) 전용: 맞바꿀 상대 근무
   message?: string
 }
 
