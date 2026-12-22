@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react'
 import { useStoreStore } from '../store/storeStore'
 import { useAuthStore } from '../store/authStore'
 import { shiftApi, type Shift } from '../api/shifts'
@@ -44,7 +44,7 @@ export default function SchedulePage() {
   const [selectedDates, setSelectedDates] = useState<string[]>([])
   const [bulkOpen, setBulkOpen] = useState(false)
 
-  // 표시할 근무자 필터 (빈 배열 = 전체). 프론트에서 걸러냄 (사장·근무자 공용)
+  // 표시할 근무자 필터 (빈 배열 = 전체, 기본값). 고른 사람을 모두 해제하면 다시 전체. 프론트에서 걸러냄 (사장·근무자 공용)
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([])
 
   // /schedule?date=2026-11-12 로 들어오면 그 달로 이동해 날짜 화면을 연다
@@ -149,15 +149,6 @@ export default function SchedulePage() {
     <div>
       <p className="mb-1 px-2 text-sm font-medium text-content-muted">근무자 필터</p>
       <div className="max-h-56 space-y-0.5 overflow-y-auto">
-        <button
-          onClick={() => setSelectedEmployeeIds([])}
-          className={[
-            'w-full rounded-md px-2 py-1.5 text-left text-sm',
-            selectedEmployeeIds.length === 0 ? 'bg-primary/20 text-content' : 'text-content-muted hover:bg-surface-2',
-          ].join(' ')}
-        >
-          전체
-        </button>
         {members.map((m) => {
           const on = selectedEmployeeIds.includes(m.employeeId)
           return (
@@ -178,17 +169,17 @@ export default function SchedulePage() {
     [members, selectedEmployeeIds],
   )
 
-  // 헤더 기어 옆에 근무 추가 버튼 등록 (아이콘만, 선택 모드 중에는 숨김)
+  // 헤더 기어 옆에 근무 편집 버튼 등록 (아이콘만, 선택 모드 중에는 숨김)
   const canAdd = isOwner || myEmployeeId != null
   useHeaderActions(
     canAdd && !selecting ? (
       <button
         onClick={() => setSelecting(true)}
         className="rounded-lg p-1.5 text-content-muted hover:bg-surface-2 hover:text-content"
-        aria-label="근무 추가"
-        title="근무 추가"
+        aria-label="근무 편집"
+        title="근무 편집"
       >
-        <CalendarPlus size={18} />
+        <Pencil size={18} />
       </button>
     ) : null,
     [canAdd, selecting],
@@ -282,22 +273,22 @@ export default function SchedulePage() {
           <p className="min-w-0 flex-1 text-xs text-content-muted">
             {selectedDates.length > 0
               ? `${selectedDates.length}일 선택됨`
-              : '근무를 넣을 날짜를 누르세요. 요일을 누르면 그 요일을 모두 선택합니다.'}
+              : '근무를 수정할 날짜를 선택해주세요'}
           </p>
           {selectedDates.length > 0 && (
             <button onClick={() => setSelectedDates([])} className="shrink-0 text-xs text-content-subtle hover:text-content">
               선택 해제
             </button>
           )}
-          <button onClick={endSelecting} className="shrink-0 text-xs text-content-subtle hover:text-content">
-            취소
-          </button>
           <button
             onClick={() => setBulkOpen(true)}
             disabled={selectedDates.length === 0}
             className="shrink-0 rounded-md bg-primary px-3 py-1 text-xs font-medium text-white hover:bg-primary-hover disabled:opacity-40"
           >
             다음
+          </button>
+          <button onClick={endSelecting} className="shrink-0 text-content-subtle hover:text-content" aria-label="취소">
+            <X size={16} />
           </button>
         </div>
       )}

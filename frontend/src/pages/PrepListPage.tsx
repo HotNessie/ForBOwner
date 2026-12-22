@@ -269,7 +269,7 @@ export default function PrepListPage() {
       {isLoading ? (
         <p className="text-content-muted">불러오는 중...</p>
       ) : groups.length === 0 ? (
-        <p className="text-content-muted">할 일이 없습니다.</p>
+        <p className="text-content-muted">준비가 끝났습니다.</p>
       ) : (
         <div className="space-y-4">
           {groups.map(([date, list]) => (
