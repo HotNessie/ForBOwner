@@ -71,7 +71,8 @@ public class UserService implements UserDetailsService {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CREDENTIALS));
 
-        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+        // 카카오로만 가입한 계정은 비밀번호가 없어 비밀번호 로그인 불가
+        if (!user.hasPassword() || !passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new CustomException(ErrorCode.INVALID_CREDENTIALS);
         }
 
@@ -99,8 +100,9 @@ public class UserService implements UserDetailsService {
                 .ifPresent(refreshTokenRepository::deleteByUser);
     }
 
-    // 액세스 토큰 + 리프레시 토큰 발급 및 DB 저장 (로그인/갱신 공통 로직)
-    private TokenResponse issueTokens(User user) {
+    // 액세스 토큰 + 리프레시 토큰 발급 및 DB 저장 (로그인/갱신/소셜 로그인 공통 로직)
+    @Transactional
+    public TokenResponse issueTokens(User user) {
         String accessToken = jwtTokenProvider.createAccessToken(user.getId());
         String refreshTokenValue = jwtTokenProvider.createRefreshToken(user.getId());
         LocalDateTime expiresAt = LocalDateTime.now().plusSeconds(refreshTokenValiditySec);

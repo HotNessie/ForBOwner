@@ -9,7 +9,9 @@ import com.work_manager.management.domain.employee.repository.EmployeeRepository
 import com.work_manager.management.domain.employee.repository.StoreJoinRequestRepository;
 import com.work_manager.management.domain.store.repository.StoreRepository;
 import com.work_manager.management.domain.user.entity.User;
+import com.work_manager.management.domain.user.dto.WithdrawRequest;
 import com.work_manager.management.domain.user.repository.RefreshTokenRepository;
+import com.work_manager.management.domain.user.repository.SocialAccountRepository;
 import com.work_manager.management.domain.user.repository.UserRepository;
 import com.work_manager.management.global.exception.CustomException;
 import com.work_manager.management.global.exception.ErrorCode;
@@ -35,16 +37,22 @@ public class AccountWithdrawService {
   private final StoreJoinRequestRepository joinRequestRepository;
   private final RefreshTokenRepository refreshTokenRepository;
   private final DeviceTokenRepository deviceTokenRepository;
+  private final SocialAccountRepository socialAccountRepository;
   private final PasswordEncoder passwordEncoder;
   private final ApplicationEventPublisher publisher;
 
   @Transactional
-  public void withdraw(User principal, String password) {
+  public void withdraw(User principal, WithdrawRequest request) {
     // principal은 필터에서 읽은 객체라 이 트랜잭션에서 다시 조회해 변경을 반영한다
     User user = userRepository.findById(principal.getId())
         .orElseThrow(() -> new CustomException(ErrorCode.INVALID_TOKEN));
-    if (!passwordEncoder.matches(password, user.getPassword())) {
-      throw new CustomException(ErrorCode.WRONG_PASSWORD);
+    // 본인 확인: 비밀번호가 있으면 비밀번호, 카카오로만 가입했으면 "탈퇴" 입력
+    if (user.hasPassword()) {
+      if (request.password() == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
+        throw new CustomException(ErrorCode.WRONG_PASSWORD);
+      }
+    } else if (!"탈퇴".equals(request.confirmText() == null ? null : request.confirmText().trim())) {
+      throw new CustomException(ErrorCode.WITHDRAW_CONFIRM_REQUIRED);
     }
     if (storeRepository.existsByOwner(user)) {
       throw new CustomException(ErrorCode.OWNER_HAS_STORES);
@@ -64,6 +72,7 @@ public class AccountWithdrawService {
     joinRequestRepository.deleteAllByUser(user);
     refreshTokenRepository.deleteByUser(user);
     deviceTokenRepository.deleteAllByUser(user);
+    socialAccountRepository.deleteAllByUser(user); // 같은 카카오 계정으로 새로 가입할 수 있게
     user.withdraw(passwordEncoder.encode(UUID.randomUUID().toString()));
   }
 }

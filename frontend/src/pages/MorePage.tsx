@@ -34,7 +34,7 @@ export default function MorePage() {
       <div className="px-1">
         <p className="text-base font-semibold text-content">{user?.name}</p>
         <p className="text-xs text-content-muted">
-          {user?.email} · {isOwner ? '사장' : '근무자'}
+          {user?.email ?? (user?.socialProviders.includes('KAKAO') ? '카카오 로그인' : '')} · {isOwner ? '사장' : '근무자'}
         </p>
       </div>
 

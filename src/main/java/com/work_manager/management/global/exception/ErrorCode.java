@@ -14,6 +14,10 @@ public enum ErrorCode {
     EXPIRED_TOKEN(HttpStatus.UNAUTHORIZED, "만료된 토큰입니다."),
     DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다."),
     // 401이면 프론트가 토큰 만료로 보고 로그아웃시키므로 400
+    KAKAO_LOGIN_FAILED(HttpStatus.BAD_REQUEST, "카카오 로그인에 실패했습니다. 다시 시도해주세요."),
+    // 401이면 화면이 토큰 갱신·로그인 이동을 시도하므로 400으로 둔다
+    INVALID_SIGNUP_TOKEN(HttpStatus.BAD_REQUEST, "가입 시간이 지났습니다. 카카오 로그인부터 다시 해주세요."),
+    WITHDRAW_CONFIRM_REQUIRED(HttpStatus.BAD_REQUEST, "확인을 위해 '탈퇴'를 정확히 입력하세요."),
     WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "비밀번호가 올바르지 않습니다."),
     OWNER_HAS_STORES(HttpStatus.CONFLICT, "운영 중인 매장이 있어 탈퇴할 수 없습니다. 매장 설정에서 매장을 먼저 삭제해주세요."),
 

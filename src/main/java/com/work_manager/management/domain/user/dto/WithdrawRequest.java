@@ -1,9 +1,9 @@
 package com.work_manager.management.domain.user.dto;
 
-import jakarta.validation.constraints.NotBlank;
-
-// 회원 탈퇴 - 본인 확인용 비밀번호
+// 회원 탈퇴 본인 확인
+//  - 비밀번호가 있는 계정(이메일 가입): password
+//  - 카카오로만 가입한 계정: confirmText = "탈퇴"
 public record WithdrawRequest(
-        @NotBlank(message = "비밀번호를 입력하세요.")
-        String password
+        String password,
+        String confirmText
 ) {}

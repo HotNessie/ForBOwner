@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
+import KakaoLoginButton from '../components/auth/KakaoLoginButton'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -28,6 +29,13 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-bg px-4">
       <div className="w-full max-w-sm rounded-2xl bg-surface border border-border p-8">
         <h1 className="mb-6 text-center text-2xl font-bold text-content">매장 관리</h1>
+
+        <KakaoLoginButton />
+        <div className="my-5 flex items-center gap-3 text-xs text-content-subtle">
+          <div className="h-px flex-1 bg-border" />
+          또는 이메일로 로그인
+          <div className="h-px flex-1 bg-border" />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

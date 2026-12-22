@@ -135,12 +135,12 @@ public class MeController {
     return ResponseEntity.ok(ApiResponse.ok("디바이스가 등록되었습니다."));
   }
 
-  // POST /api/me/withdraw - 회원 탈퇴 (비밀번호 확인). 매장 프로필은 연동만 끊긴다
+  // POST /api/me/withdraw - 회원 탈퇴 (비밀번호 또는 '탈퇴' 입력 확인). 매장 프로필은 연동만 끊긴다
   @PostMapping("/withdraw")
   public ResponseEntity<ApiResponse<Void>> withdraw(
       @Valid @RequestBody WithdrawRequest request,
       @AuthenticationPrincipal User user) {
-    accountWithdrawService.withdraw(user, request.password());
+    accountWithdrawService.withdraw(user, request);
     return ResponseEntity.ok(ApiResponse.ok("탈퇴했습니다."));
   }
 }

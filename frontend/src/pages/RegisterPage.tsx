@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/axios'
+import KakaoLoginButton from '../components/auth/KakaoLoginButton'
 
 type Role = 'OWNER' | 'EMPLOYEE'
 
@@ -48,6 +49,13 @@ export default function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-bg px-4">
       <div className="w-full max-w-sm rounded-2xl bg-surface border border-border p-8">
         <h1 className="mb-6 text-center text-2xl font-bold text-content">회원가입</h1>
+
+        <KakaoLoginButton label="카카오로 시작하기" />
+        <div className="my-5 flex items-center gap-3 text-xs text-content-subtle">
+          <div className="h-px flex-1 bg-border" />
+          또는 이메일로 가입
+          <div className="h-px flex-1 bg-border" />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* 역할 선택 */}

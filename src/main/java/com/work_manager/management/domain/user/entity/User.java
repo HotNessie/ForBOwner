@@ -19,10 +19,11 @@ import java.util.List;
 @AllArgsConstructor
 public class User extends BaseEntity implements UserDetails {
 
-    @Column(unique = true, nullable = false)
+    // 이메일 가입자만 있음. 카카오로 가입하면 null
+    @Column(unique = true)
     private String email;
 
-    @Column(nullable = false)
+    // BCrypt 해시. 소셜 로그인으로만 가입한 사람은 null (비밀번호 로그인 불가)
     private String password;
 
     @Column(nullable = false)
@@ -39,6 +40,10 @@ public class User extends BaseEntity implements UserDetails {
     // 탈퇴 시각. null이면 활성 계정
     // 피드 글·PrepList 완료자 등이 이 계정을 참조하므로 행은 지우지 않고 개인정보만 지운다 (soft delete)
     private LocalDateTime deletedAt;
+
+    public boolean hasPassword() {
+        return password != null;
+    }
 
     public boolean isDeleted() {
         return deletedAt != null;

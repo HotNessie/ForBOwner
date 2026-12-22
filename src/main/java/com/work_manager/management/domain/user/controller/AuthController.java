@@ -1,10 +1,15 @@
 package com.work_manager.management.domain.user.controller;
 
+import com.work_manager.management.domain.user.dto.AuthorizeUrlResponse;
 import com.work_manager.management.domain.user.dto.LoginRequest;
+import com.work_manager.management.domain.user.dto.OAuthLoginRequest;
+import com.work_manager.management.domain.user.dto.OAuthLoginResponse;
+import com.work_manager.management.domain.user.dto.OAuthSignupRequest;
 import com.work_manager.management.domain.user.dto.RegisterRequest;
 import com.work_manager.management.domain.user.dto.TokenResponse;
 import com.work_manager.management.domain.user.dto.UserInfoResponse;
 import com.work_manager.management.domain.user.entity.User;
+import com.work_manager.management.domain.user.oauth.OAuthService;
 import com.work_manager.management.domain.user.service.UserService;
 import com.work_manager.management.global.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -20,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final UserService userService;
+    private final OAuthService oAuthService;
 
     // POST /api/auth/register - 회원가입
     @PostMapping("/register")
@@ -53,6 +59,25 @@ public class AuthController {
     // GET /api/auth/me - 로그인한 본인 정보 (프론트 역할 분기용)
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserInfoResponse>> me(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(ApiResponse.ok(UserInfoResponse.from(user)));
+        return ResponseEntity.ok(ApiResponse.ok(UserInfoResponse.from(user, oAuthService.providersOf(user))));
+    }
+
+    // ---- 카카오 로그인 ----
+    // 1) GET  /api/auth/oauth/kakao/url?state= - 카카오 로그인 페이지 주소
+    // 2) POST /api/auth/oauth/kakao            - 돌아온 인가 코드로 로그인 (처음이면 가입 토큰)
+    // 3) POST /api/auth/oauth/signup           - 가입 토큰 + 역할·이름으로 가입 마무리 → 토큰
+    @GetMapping("/oauth/kakao/url")
+    public ResponseEntity<ApiResponse<AuthorizeUrlResponse>> kakaoUrl(@RequestParam String state) {
+        return ResponseEntity.ok(ApiResponse.ok(new AuthorizeUrlResponse(oAuthService.kakaoAuthorizeUrl(state))));
+    }
+
+    @PostMapping("/oauth/kakao")
+    public ResponseEntity<ApiResponse<OAuthLoginResponse>> kakaoLogin(@Valid @RequestBody OAuthLoginRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(oAuthService.loginWithKakao(request.code())));
+    }
+
+    @PostMapping("/oauth/signup")
+    public ResponseEntity<ApiResponse<TokenResponse>> oauthSignup(@Valid @RequestBody OAuthSignupRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(oAuthService.signup(request)));
     }
 }

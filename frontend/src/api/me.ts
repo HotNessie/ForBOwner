@@ -36,7 +36,8 @@ export interface StoreSearchResult {
 
 export const meApi = {
   // 회원 탈퇴 (비밀번호 확인)
-  withdraw: (password: string) => api.post('/me/withdraw', { password }),
+  // 본인 확인: 비밀번호 계정은 password, 카카오로만 가입한 계정은 confirmText('탈퇴')
+  withdraw: (input: { password?: string; confirmText?: string }) => api.post('/me/withdraw', input),
 
   // 현재 멤버인 매장의 내 프로필
   profiles: (): Promise<MyProfile[]> => api.get('/me/profiles').then((r) => r.data.data),

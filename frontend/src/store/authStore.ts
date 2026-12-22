@@ -4,10 +4,12 @@ import { api } from '../lib/axios'
 // 로그인한 사용자 정보 (역할 분기에 사용)
 export interface AuthUser {
   id: number
-  email: string
+  email: string | null // 카카오로만 가입하면 없음
   name: string
   phone: string | null
   role: 'OWNER' | 'EMPLOYEE'
+  hasPassword: boolean // 이메일·비밀번호 로그인 가능 여부
+  socialProviders: 'KAKAO'[] // 연결된 소셜 로그인
 }
 
 interface AuthState {
@@ -15,6 +17,7 @@ interface AuthState {
   user: AuthUser | null
   loading: boolean // 앱 시작 시 사용자 정보 복원 중인지
   login: (email: string, password: string) => Promise<void>
+  loginWithTokens: (accessToken: string, refreshToken: string) => Promise<void> // 카카오 로그인·가입 후
   logout: () => Promise<void>
   clearSession: () => void // 서버 호출 없이 로그인 정보만 지움 (탈퇴 직후)
   init: () => Promise<void>
@@ -52,6 +55,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   login: async (email, password) => {
     const res = await api.post('/auth/login', { email, password })
     const { accessToken, refreshToken } = res.data.data
+    await useAuthStore.getState().loginWithTokens(accessToken, refreshToken)
+  },
+
+  loginWithTokens: async (accessToken, refreshToken) => {
     localStorage.setItem('accessToken', accessToken)
     localStorage.setItem('refreshToken', refreshToken)
     const user = await fetchMe()

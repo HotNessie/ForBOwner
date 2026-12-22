@@ -10,6 +10,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './components/layout/AppLayout'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import KakaoCallbackPage from './pages/KakaoCallbackPage'
 import PrepListPage from './pages/PrepListPage'
 import SchedulePage from './pages/SchedulePage'
 import MySchedulePage from './pages/MySchedulePage'
@@ -72,6 +73,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/oauth/callback/kakao" element={<KakaoCallbackPage />} />
 
           {/* 로그인 필요 영역: 공통 레이아웃(헤더+메뉴) 안에서 각 화면을 렌더 */}
           <Route
