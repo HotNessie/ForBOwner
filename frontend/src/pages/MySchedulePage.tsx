@@ -6,6 +6,9 @@ import { shiftApi, SHIFT_QUERY_KEYS, fmtMinutes, isMissedClockOut, plannedLabel,
 import { meApi, type MyProfile } from '../api/me'
 import { toISODate, buildMonthMatrix } from '../lib/date'
 import WageSummary from '../components/schedule/WageSummary'
+import BulkShiftSheet from '../components/schedule/BulkShiftSheet'
+import Sheet from '../components/ui/Sheet'
+import { useHeaderActions } from '../context/headerSettings'
 import ShiftForm from '../components/schedule/ShiftForm'
 import { confirmDialog } from '../store/confirmStore'
 import { useStoreStore } from '../store/storeStore'
@@ -31,6 +34,12 @@ export default function MySchedulePage() {
     return new Date(n.getFullYear(), n.getMonth(), 1)
   })
   const [modalDate, setModalDate] = useState<string | null>(null)
+
+  // 다중 등록 모드: 날짜 칸을 여러 개 고른 뒤 매장을 정해 한 번에 생성 (매장 달력과 같은 방식)
+  const [selecting, setSelecting] = useState(false)
+  const [selectedDates, setSelectedDates] = useState<string[]>([])
+  const [bulkStep, setBulkStep] = useState<null | 'pickStore' | MyProfile>(null)
+  const currentStoreId = useStoreStore((s) => s.currentStoreId)
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -87,6 +96,43 @@ export default function MySchedulePage() {
     return map
   }, [slots])
 
+  // 헤더 기어 옆 근무 편집 버튼 (근무 중인 매장이 있을 때만, 선택 모드 중에는 숨김)
+  useHeaderActions(
+    profiles.length > 0 && !selecting ? (
+      <button
+        onClick={() => setSelecting(true)}
+        className="rounded-lg p-1.5 text-content-muted hover:bg-surface-2 hover:text-content"
+        aria-label="근무 편집"
+        title="근무 편집"
+      >
+        <Pencil size={18} />
+      </button>
+    ) : null,
+    [profiles.length, selecting],
+  )
+
+  const toggleDate = (iso: string) =>
+    setSelectedDates((ds) => (ds.includes(iso) ? ds.filter((d) => d !== iso) : [...ds, iso]))
+  // 요일 헤더: 이번 달의 그 요일을 모두 선택, 이미 모두 선택돼 있으면 해제
+  const toggleWeekday = (dow: number) => {
+    const days = matrix
+      .flat()
+      .filter((d) => d.getMonth() === month && d.getDay() === dow)
+      .map(toISODate)
+    const allOn = days.every((d) => selectedDates.includes(d))
+    setSelectedDates((ds) => (allOn ? ds.filter((d) => !days.includes(d)) : [...new Set([...ds, ...days])]))
+  }
+  const endSelecting = () => {
+    setSelecting(false)
+    setSelectedDates([])
+    setBulkStep(null)
+  }
+  // 다음: 매장이 하나면 바로 입력, 여러 곳이면 매장부터 (지금 선택된 매장을 맨 앞에)
+  const goNextStep = () => setBulkStep(profiles.length === 1 ? profiles[0] : 'pickStore')
+  const orderedProfiles = [...profiles].sort(
+    (a, b) => Number(b.storeId === currentStoreId) - Number(a.storeId === currentStoreId),
+  )
+
   const todayISO = toISODate(new Date())
   const goPrev = () => setCursor(new Date(year, month - 1, 1))
   const goNext = () => setCursor(new Date(year, month + 1, 1))
@@ -116,19 +162,47 @@ export default function MySchedulePage() {
         />
       </div>
 
-      {/* 달력 */}
+      {/* 다중 등록 모드 안내 바 */}
+      {selecting && (
+        <div className="mb-2 flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2">
+          <p className="min-w-0 flex-1 text-xs text-content-muted">
+            {selectedDates.length > 0 ? `${selectedDates.length}일 선택됨` : '근무를 수정할 날짜를 선택해주세요'}
+          </p>
+          {selectedDates.length > 0 && (
+            <button onClick={() => setSelectedDates([])} className="shrink-0 text-xs text-content-subtle hover:text-content">
+              선택 해제
+            </button>
+          )}
+          <button
+            onClick={goNextStep}
+            disabled={selectedDates.length === 0}
+            className="shrink-0 rounded-md bg-primary px-3 py-1 text-xs font-medium text-white hover:bg-primary-hover disabled:opacity-40"
+          >
+            다음
+          </button>
+          <button onClick={endSelecting} className="shrink-0 text-content-subtle hover:text-content" aria-label="취소">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* 달력. 다중 등록 모드에서는 요일을 누르면 그 요일 전체 선택 */}
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="grid grid-cols-7 border-b border-border">
           {WEEKDAYS.map((w, i) => (
-            <div
+            <button
               key={w}
+              type="button"
+              disabled={!selecting}
+              onClick={() => toggleWeekday(i)}
               className={[
                 'py-2 text-center text-xs font-medium',
                 i === 0 ? 'text-danger' : i === 6 ? 'text-primary' : 'text-content-muted',
+                selecting ? 'hover:bg-surface-2' : '',
               ].join(' ')}
             >
               {w}
-            </div>
+            </button>
           ))}
         </div>
 
@@ -141,13 +215,15 @@ export default function MySchedulePage() {
                 const isToday = iso === todayISO
                 const daySlots = (byDate.get(iso) ?? []).filter((s) => s.type !== 'OFF')
                 const dow = day.getDay()
+                const chosen = selecting && selectedDates.includes(iso)
 
                 return (
                   <button
                     key={iso}
-                    onClick={() => setModalDate(iso)}
+                    onClick={() => (selecting ? toggleDate(iso) : setModalDate(iso))}
                     className={[
-                      'flex min-h-0 flex-col items-stretch gap-0.5 overflow-hidden p-1 text-left hover:bg-surface',
+                      'flex min-h-0 flex-col items-stretch gap-0.5 overflow-hidden p-1 text-left',
+                      chosen ? 'bg-primary/20 ring-1 ring-inset ring-primary' : 'hover:bg-surface',
                       inMonth ? '' : 'opacity-40',
                     ].join(' ')}
                   >
@@ -192,6 +268,34 @@ export default function MySchedulePage() {
       {isError && <p className="mt-2 text-sm text-danger">일정을 불러오지 못했습니다.</p>}
 
       {/* 날짜 상세: 내 근무 보기 + 등록·수정·삭제 (선택된 매장과 상관없이 근무 중인 모든 매장) */}
+      {/* 다중 등록: 매장 선택 → 시간 입력 */}
+      {bulkStep === 'pickStore' && (
+        <Sheet title="어느 매장 근무를 추가할까요?" onClose={() => setBulkStep(null)}>
+          <ul className="space-y-1.5">
+            {orderedProfiles.map((p) => (
+              <li key={p.employeeId}>
+                <button
+                  onClick={() => setBulkStep(p)}
+                  className="w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-left text-sm text-content hover:border-primary"
+                >
+                  {p.storeName}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+      {bulkStep && bulkStep !== 'pickStore' && (
+        <BulkShiftSheet
+          storeId={bulkStep.storeId}
+          storeName={bulkStep.storeName}
+          dates={[...selectedDates].sort()}
+          isOwner={false}
+          onClose={() => setBulkStep(null)}
+          onCreated={endSelecting}
+        />
+      )}
+
       {modalDate && (
         <DayModal date={modalDate} slots={modalSlots} profiles={profiles} onClose={() => setModalDate(null)} />
       )}

@@ -20,6 +20,7 @@ interface Props {
   storeId: number
   dates: string[]
   isOwner: boolean
+  storeName?: string // 내 일정처럼 여러 매장을 다룰 때 어느 매장인지 제목에 표시
   onClose: () => void
   onCreated: () => void
 }
@@ -27,7 +28,7 @@ interface Props {
 // 달력에서 고른 날짜들에 예정 근무를 한 번에 만든다 (날짜 수 x 근무자 수)
 //  - 파트를 고르면 시간이 채워지고, 직접 고칠 수도 있음
 //  - 사장은 근무자를 여러 명 고를 수 있고, 근무자는 본인 근무만 만든다
-export default function BulkShiftSheet({ storeId, dates, isOwner, onClose, onCreated }: Props) {
+export default function BulkShiftSheet({ storeId, dates, isOwner, storeName, onClose, onCreated }: Props) {
   const qc = useQueryClient()
   const [partId, setPartId] = useState<number | null>(null)
   const [start, setStart] = useState('')
@@ -72,7 +73,7 @@ export default function BulkShiftSheet({ storeId, dates, isOwner, onClose, onCre
   const canSave = start !== '' && end !== '' && start !== end && count > 0 && !createM.isPending
 
   return (
-    <Sheet title={`${dates.length}일에 근무 추가`} onClose={onClose}>
+    <Sheet title={`${storeName ? `${storeName} · ` : ''}${dates.length}일에 근무 추가`} onClose={onClose}>
       <div className="space-y-4">
         <div>
           <p className="mb-1 text-sm text-content-muted">시간</p>
