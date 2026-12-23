@@ -1,4 +1,5 @@
 import { api } from '../lib/axios'
+import type { AuthUser } from '../store/authStore'
 import type { EmployeePayroll } from './payroll'
 
 export type LinkStatus = 'UNLINKED' | 'LINKED'
@@ -36,6 +37,14 @@ export interface StoreSearchResult {
 
 export const meApi = {
   // 회원 탈퇴 (비밀번호 확인)
+  // 계정 설정: 이름·전화번호(비우면 삭제) → 바뀐 내 정보
+  updateAccount: (input: { name: string; phone: string }): Promise<AuthUser> =>
+    api.patch('/me/account', input).then((r) => r.data.data),
+
+  // 비밀번호 변경 (이메일 가입 계정만)
+  changePassword: (input: { currentPassword: string; newPassword: string }) =>
+    api.post('/me/account/password', input),
+
   // 본인 확인: 비밀번호 계정은 password, 카카오로만 가입한 계정은 confirmText('탈퇴')
   withdraw: (input: { password?: string; confirmText?: string }) => api.post('/me/withdraw', input),
 

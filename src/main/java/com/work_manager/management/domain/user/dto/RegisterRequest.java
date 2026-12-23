@@ -18,7 +18,7 @@ public record RegisterRequest(
         @NotBlank(message = "이름은 필수입니다.")
         String name,
 
-        // 전화번호 - EMPLOYEE는 이 번호로 매장 프로필과 자동 매칭됨 (권장)
+        // 전화번호 (선택). 매장 프로필이 만들어질 때 연락처 기본값으로 복사된다
         String phone,
 
         @NotNull(message = "역할은 필수입니다. (OWNER 또는 EMPLOYEE)")

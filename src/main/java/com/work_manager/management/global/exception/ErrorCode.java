@@ -18,6 +18,7 @@ public enum ErrorCode {
     // 401이면 화면이 토큰 갱신·로그인 이동을 시도하므로 400으로 둔다
     INVALID_SIGNUP_TOKEN(HttpStatus.BAD_REQUEST, "가입 시간이 지났습니다. 카카오 로그인부터 다시 해주세요."),
     WITHDRAW_CONFIRM_REQUIRED(HttpStatus.BAD_REQUEST, "확인을 위해 '탈퇴'를 정확히 입력하세요."),
+    NO_PASSWORD_LOGIN(HttpStatus.BAD_REQUEST, "카카오로 가입한 계정은 비밀번호가 없습니다."),
     WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "비밀번호가 올바르지 않습니다."),
     OWNER_HAS_STORES(HttpStatus.CONFLICT, "운영 중인 매장이 있어 탈퇴할 수 없습니다. 매장 설정에서 매장을 먼저 삭제해주세요."),
 

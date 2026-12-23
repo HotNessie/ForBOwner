@@ -15,6 +15,7 @@ import PrepListPage from './pages/PrepListPage'
 import SchedulePage from './pages/SchedulePage'
 import MySchedulePage from './pages/MySchedulePage'
 import MorePage from './pages/MorePage'
+import AccountPage from './pages/AccountPage'
 import MoreSubLayout from './components/layout/MoreSubLayout'
 import EmployeesPage from './pages/EmployeesPage'
 import CommunityPage from './pages/CommunityPage'
@@ -96,6 +97,7 @@ export default function App() {
               <Route path="/employees" element={<EmployeesPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/my-stores" element={<MyStoresPage />} />
+              <Route path="/account" element={<AccountPage />} />
             </Route>
           </Route>
 

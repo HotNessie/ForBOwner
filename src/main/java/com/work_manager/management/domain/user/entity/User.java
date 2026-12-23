@@ -41,6 +41,16 @@ public class User extends BaseEntity implements UserDetails {
     // 피드 글·PrepList 완료자 등이 이 계정을 참조하므로 행은 지우지 않고 개인정보만 지운다 (soft delete)
     private LocalDateTime deletedAt;
 
+    // 계정 설정: 이름·전화번호 (역할은 바꿀 수 없음)
+    public void updateProfile(String name, String phone) {
+        this.name = name;
+        this.phone = phone;
+    }
+
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+    }
+
     public boolean hasPassword() {
         return password != null;
     }

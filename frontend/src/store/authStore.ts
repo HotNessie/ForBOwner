@@ -19,6 +19,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>
   loginWithTokens: (accessToken: string, refreshToken: string) => Promise<void> // 카카오 로그인·가입 후
   logout: () => Promise<void>
+  setUser: (user: AuthUser) => void // 계정 설정 저장 후 바뀐 내 정보 반영
   clearSession: () => void // 서버 호출 없이 로그인 정보만 지움 (탈퇴 직후)
   init: () => Promise<void>
 }
@@ -64,6 +65,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     const user = await fetchMe()
     set({ isAuthenticated: true, user })
   },
+
+  setUser: (user) => set({ user }),
 
   clearSession: () => {
     localStorage.removeItem('accessToken')

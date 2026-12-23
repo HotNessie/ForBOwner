@@ -59,7 +59,7 @@ public class UserService implements UserDetailsService {
                 .email(request.email())
                 .password(passwordEncoder.encode(request.password())) // BCrypt 암호화
                 .name(request.name())
-                .phone(request.phone())
+                .phone(StringUtils.hasText(request.phone()) ? request.phone().trim() : null) // 빈 값은 null (unique 충돌 방지)
                 .role(request.role())
                 .build();
         userRepository.save(user);

@@ -73,7 +73,7 @@ export default function RegisterPage() {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-content-muted">
-              전화번호
+              전화번호 (선택)
             </label>
             <input
               type="tel"
@@ -82,7 +82,6 @@ export default function RegisterPage() {
               onChange={handleChange}
               className={inputClass}
               placeholder="010-1234-5678"
-              required={role === 'EMPLOYEE'}
             />
           </div>
 

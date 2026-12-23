@@ -1,16 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, LogOut, Plus, Settings, Store, UserX, Users, type LucideIcon } from 'lucide-react'
+import { ChevronRight, LogOut, Plus, Settings, Store, UserCog, Users, type LucideIcon } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import { useStoreStore } from '../store/storeStore'
-import WithdrawSheet from '../components/layout/WithdrawSheet'
 import { NewStoreSheet } from '../components/store/StoreForm'
 
 // 더보기: 자주 쓰지 않는 기능 모음. 항목을 누르면 해당 화면(또는 창)이 열린다
 //  사장: 근무자 / 매장 설정 / 매장 추가
 //  근무자: 근무지 관리 (내 프로필·퇴사·지난 매장·매장 찾기)
-//  공통: 로그아웃 / 회원 탈퇴
+//  공통: 계정 설정 (이름·전화번호·비밀번호·탈퇴) / 로그아웃
 export default function MorePage() {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
@@ -19,7 +18,7 @@ export default function MorePage() {
   const navigate = useNavigate()
   const isOwner = user?.role === 'OWNER'
 
-  const [sheet, setSheet] = useState<'newStore' | 'withdraw' | null>(null)
+  const [sheet, setSheet] = useState<'newStore' | null>(null)
 
   const handleLogout = async () => {
     await logout()
@@ -51,12 +50,11 @@ export default function MorePage() {
       )}
 
       <Group title="계정">
+        <Item to="/account" icon={UserCog} label="계정 설정" desc="이름·전화번호, 비밀번호 변경, 회원 탈퇴" />
         <Item onClick={handleLogout} icon={LogOut} label="로그아웃" />
-        <Item onClick={() => setSheet('withdraw')} icon={UserX} label="회원 탈퇴" danger />
       </Group>
 
       {sheet === 'newStore' && <NewStoreSheet onClose={() => setSheet(null)} />}
-      {sheet === 'withdraw' && <WithdrawSheet onClose={() => setSheet(null)} />}
     </div>
   )
 }
