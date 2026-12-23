@@ -86,7 +86,6 @@ function useOrders(storeId: number) {
   })
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['purchase', storeId] })
-    qc.invalidateQueries({ queryKey: ['forecast', storeId] })
   }
   // 입고는 오늘 날짜로 기록 (발주~입고 소요일 계산에 쓰임)
   const receiveM = useMutation({
@@ -103,7 +102,7 @@ function useOrders(storeId: number) {
   })
   const remove = async (o: PurchaseOrder) => {
     const ok = await confirmDialog({
-      message: `${o.inventoryItemName} 발주 기록을 삭제할까요?\n발주 추천 계산에서도 빠집니다.`,
+      message: `${o.inventoryItemName} 발주 기록을 삭제할까요?`,
       confirmText: '삭제',
       danger: true,
     })
@@ -136,15 +135,11 @@ function OrderRow({ order: o, action, onDelete }: { order: PurchaseOrder; action
   )
 }
 
-// ================= 발주 탭: 추천 + 입고 대기 =================
+// ================= 발주 탭: 입고 대기 =================
 function OrdersTab({ storeId }: { storeId: number }) {
   const today = toISODate(new Date())
   const { orders, isLoading, refresh, receive, remove } = useOrders(storeId)
 
-  const { data: forecast = [] } = useQuery({
-    queryKey: ['forecast', storeId],
-    queryFn: () => purchaseApi.forecast(storeId),
-  })
   // 발주 등록 시 품목 선택용 (품목 탭과 같은 키 → 캐시 공유)
   const { data: items = [] } = useQuery({
     queryKey: ['inventory', storeId],
@@ -188,8 +183,8 @@ function OrdersTab({ storeId }: { storeId: number }) {
     },
   })
 
-  const openCreate = (itemName = '') => {
-    setForm({ itemName, quantity: '', orderedDate: today, memo: '' })
+  const openCreate = () => {
+    setForm({ itemName: '', quantity: '', orderedDate: today, memo: '' })
     setLinking(false)
     setSheetOpen(true)
   }
@@ -228,45 +223,6 @@ function OrdersTab({ storeId }: { storeId: number }) {
 
   return (
     <div className="space-y-5">
-      {/* 발주 추천 (이력 2건 이상 품목) */}
-      <section>
-        <h3 className="mb-2 text-sm font-semibold text-content">발주 추천</h3>
-        {forecast.length === 0 ? (
-          <p className="text-sm text-content-subtle">품목별 발주 이력이 2건 이상 쌓이면 다음 발주 시점을 알려드립니다.</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {forecast.map((f) => {
-              const due = f.nextExpectedDate <= today // 예상일이 지났거나 오늘
-              return (
-                <li
-                  key={f.inventoryItemId}
-                  className={[
-                    'flex items-center gap-3 rounded-lg border px-3 py-2',
-                    due ? 'border-warning/40 bg-warning/10' : 'border-border bg-surface',
-                  ].join(' ')}
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-content">{f.itemName}</p>
-                    <p className="text-xs text-content-muted">
-                      평균 {f.avgIntervalDays}일마다 · 평균 {qty(f.avgQuantity, f.unit)}
-                    </p>
-                  </div>
-                  <span className={`shrink-0 text-xs font-medium ${due ? 'text-warning' : 'text-content-muted'}`}>
-                    {due ? '발주할 때' : `${md(f.nextExpectedDate)} 예상`}
-                  </span>
-                  <button
-                    onClick={() => openCreate(f.itemName)}
-                    className="shrink-0 rounded-md border border-border px-2 py-1 text-xs text-content-muted hover:text-content"
-                  >
-                    발주
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
-
       {/* 입고 대기 (발주처별) */}
       <section>
         <h3 className="mb-2 text-sm font-semibold text-content">입고 대기</h3>
@@ -575,7 +531,6 @@ function ItemsTab({ storeId }: { storeId: number }) {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['inventory', storeId] })
     qc.invalidateQueries({ queryKey: ['purchase', storeId] }) // 품목명·발주처·단위 변경이 발주 내역에도 보이도록
-    qc.invalidateQueries({ queryKey: ['forecast', storeId] })
   }
 
   // 추가/수정 시트: 추가는 여러 개 한 번에·하나씩 자세히 중 선택, 수정은 상세 폼

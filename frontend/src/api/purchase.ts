@@ -24,18 +24,6 @@ export interface PurchaseOrderInput {
   memo?: string | null
 }
 
-// 품목별 발주 예측 (발주 이력 2건 이상인 품목만)
-export interface Forecast {
-  inventoryItemId: number
-  itemName: string
-  unit: string | null
-  orderCount: number
-  avgIntervalDays: number
-  lastOrderedDate: string
-  nextExpectedDate: string // 다음 발주 예상일 = 권장 발주일
-  avgQuantity: number
-}
-
 export const purchaseApi = {
   list: (storeId: number, status?: PurchaseStatus): Promise<PurchaseOrder[]> =>
     api.get(`/stores/${storeId}/purchase-orders`, { params: { status } }).then((r) => r.data.data),
@@ -51,7 +39,4 @@ export const purchaseApi = {
 
   remove: (storeId: number, id: number): Promise<void> =>
     api.delete(`/stores/${storeId}/purchase-orders/${id}`).then(() => undefined),
-
-  forecast: (storeId: number): Promise<Forecast[]> =>
-    api.get(`/stores/${storeId}/purchase-orders/forecast`).then((r) => r.data.data),
 }

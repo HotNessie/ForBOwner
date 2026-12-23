@@ -1,11 +1,9 @@
 package com.work_manager.management.domain.purchase.controller;
 
-import com.work_manager.management.domain.purchase.dto.ForecastResponse;
 import com.work_manager.management.domain.purchase.dto.PurchaseOrderRequest;
 import com.work_manager.management.domain.purchase.dto.PurchaseOrderResponse;
 import com.work_manager.management.domain.purchase.dto.ReceiveRequest;
 import com.work_manager.management.domain.purchase.entity.PurchaseStatus;
-import com.work_manager.management.domain.purchase.service.PurchaseForecastService;
 import com.work_manager.management.domain.purchase.service.PurchaseOrderService;
 import com.work_manager.management.domain.user.entity.User;
 import com.work_manager.management.global.response.ApiResponse;
@@ -25,15 +23,6 @@ import java.util.List;
 public class PurchaseOrderController {
 
     private final PurchaseOrderService purchaseOrderService;
-    private final PurchaseForecastService purchaseForecastService;
-
-    // GET .../purchase-orders/forecast - 발주 예측 (권장 발주일 빠른 순)
-    @GetMapping("/forecast")
-    public ResponseEntity<ApiResponse<List<ForecastResponse>>> forecast(
-            @PathVariable Long storeId,
-            @AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(ApiResponse.ok(purchaseForecastService.forecast(storeId, user)));
-    }
 
     // GET .../purchase-orders?status=ORDERED  (status 없으면 전체)
     @GetMapping
