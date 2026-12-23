@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
-import { useQuery, useQueries } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueries, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { shiftApi, fmtMinutes, isMissedClockOut, plannedLabel, timeOf, timeOnDay, type Shift } from '../api/shifts'
-import { meApi } from '../api/me'
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { shiftApi, SHIFT_QUERY_KEYS, fmtMinutes, isMissedClockOut, plannedLabel, timeOf, timeOnDay, type Shift } from '../api/shifts'
+import { meApi, type MyProfile } from '../api/me'
 import { toISODate, buildMonthMatrix } from '../lib/date'
 import WageSummary from '../components/schedule/WageSummary'
+import ShiftForm from '../components/schedule/ShiftForm'
+import { confirmDialog } from '../store/confirmStore'
+import { useStoreStore } from '../store/storeStore'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -188,47 +191,177 @@ export default function MySchedulePage() {
       {isLoading && <p className="mt-2 text-sm text-content-muted">불러오는 중...</p>}
       {isError && <p className="mt-2 text-sm text-danger">일정을 불러오지 못했습니다.</p>}
 
-      {/* 날짜 상세 모달 (읽기 전용) */}
+      {/* 날짜 상세: 내 근무 보기 + 등록·수정·삭제 (선택된 매장과 상관없이 근무 중인 모든 매장) */}
       {modalDate && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setModalDate(null)} />
-          <div className="relative z-10 max-h-[80vh] w-full overflow-y-auto rounded-t-2xl border border-border bg-surface p-4 sm:max-w-md sm:rounded-2xl">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-content">{modalDate} 내 근무</h3>
-              <button onClick={() => setModalDate(null)} className="text-content-subtle hover:text-content" aria-label="닫기">
-                <X size={18} />
-              </button>
-            </div>
-            {modalSlots.length === 0 ? (
+        <DayModal date={modalDate} slots={modalSlots} profiles={profiles} onClose={() => setModalDate(null)} />
+      )}
+    </div>
+  )
+}
+
+// 날짜 상세 창
+//  - 지금 근무 중인 매장의 근무만 수정·삭제 가능 (퇴사한 매장 기록은 보기만)
+//  - 근무 추가: 근무 중인 매장이 여러 곳이면 매장부터 고름
+type Mode = { kind: 'view' } | { kind: 'pickStore' } | { kind: 'form'; profile: MyProfile; shift?: Shift }
+
+function DayModal({
+  date,
+  slots,
+  profiles,
+  onClose,
+}: {
+  date: string
+  slots: Shift[]
+  profiles: MyProfile[]
+  onClose: () => void
+}) {
+  const qc = useQueryClient()
+  const currentStoreId = useStoreStore((s) => s.currentStoreId)
+  const todayISO = toISODate(new Date())
+  const [mode, setMode] = useState<Mode>({ kind: 'view' })
+
+  const profileOf = (storeId: number) => profiles.find((p) => p.storeId === storeId)
+
+  const removeM = useMutation({
+    mutationFn: (s: Shift) => shiftApi.remove(s.storeId, s.id),
+    onSuccess: () => SHIFT_QUERY_KEYS.forEach((queryKey) => qc.invalidateQueries({ queryKey })),
+  })
+  const remove = async (s: Shift) => {
+    const ok = await confirmDialog({
+      message: `${s.storeName} ${date} 근무를 삭제할까요?`,
+      confirmText: '삭제',
+      danger: true,
+    })
+    if (ok) removeM.mutate(s)
+  }
+
+  // 근무 추가: 매장이 하나면 바로 입력, 여러 곳이면 매장 선택 (지금 선택된 매장을 맨 앞에)
+  const startAdd = () => {
+    if (profiles.length === 1) setMode({ kind: 'form', profile: profiles[0] })
+    else setMode({ kind: 'pickStore' })
+  }
+  const orderedProfiles = [...profiles].sort(
+    (a, b) => Number(b.storeId === currentStoreId) - Number(a.storeId === currentStoreId),
+  )
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative z-10 max-h-[85vh] w-full overflow-y-auto rounded-t-2xl border border-border bg-surface p-4 sm:max-w-md sm:rounded-2xl">
+        <div className="mb-3 flex items-center justify-between">
+          {mode.kind === 'view' ? (
+            <h3 className="text-base font-semibold text-content">{date} 내 근무</h3>
+          ) : (
+            <button
+              onClick={() => setMode({ kind: 'view' })}
+              className="inline-flex items-center gap-1 text-content-muted hover:text-content"
+            >
+              <ChevronLeft size={20} />
+              <span className="text-sm">뒤로</span>
+            </button>
+          )}
+          <button onClick={onClose} className="text-content-subtle hover:text-content" aria-label="닫기">
+            <X size={18} />
+          </button>
+        </div>
+
+        {mode.kind === 'view' && (
+          <>
+            {slots.length === 0 ? (
               <p className="text-sm text-content-muted">근무가 없습니다.</p>
             ) : (
               <ul className="space-y-1.5">
-                {modalSlots.map((s) => (
-                  <li key={s.id} className="rounded-lg border border-border bg-surface-2 px-3 py-2">
-                    <div className={`flex items-center gap-3 ${s.type === 'OFF' ? 'opacity-50' : ''}`}>
-                      <span className={`shrink-0 text-xs text-content-muted ${s.type === 'OFF' ? 'line-through' : ''}`}>
-                        {plannedLabel(s)}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-sm text-content">{s.storeName}</span>
-                      {s.partName && <span className="shrink-0 text-sm text-content-muted">{s.partName}</span>}
-                      {s.type === 'OFF' && <span className="shrink-0 text-xs text-danger">휴무</span>}
-                      {s.type === 'EXTRA' && <span className="shrink-0 text-xs text-success">추가</span>}
-                    </div>
-                    {/* 실제 기록 (수정은 매장 달력에서) */}
-                    {s.type !== 'OFF' && s.clockIn && (
-                      <p className={`mt-1 text-xs ${isMissedClockOut(s, todayISO) ? 'text-danger' : 'text-content-subtle'}`}>
-                        {s.clockOut
-                          ? `실제 ${timeOf(s.clockIn)}~${timeOnDay(s.clockOut, s.workDate)} · ${fmtMinutes(s.workedMinutes)}`
-                          : `${timeOf(s.clockIn)} 출근 · ${isMissedClockOut(s, todayISO) ? '퇴근 누락' : '근무 중'}`}
-                      </p>
-                    )}
-                  </li>
-                ))}
+                {slots.map((s) => {
+                  const profile = profileOf(s.storeId) // 없으면 퇴사한 매장 → 보기만
+                  return (
+                    <li key={s.id} className="rounded-lg border border-border bg-surface-2 px-3 py-2">
+                      <div className={`flex items-center gap-3 ${s.type === 'OFF' ? 'opacity-50' : ''}`}>
+                        <span className={`shrink-0 text-xs text-content-muted ${s.type === 'OFF' ? 'line-through' : ''}`}>
+                          {plannedLabel(s)}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-content">{s.storeName}</span>
+                        {s.partName && <span className="shrink-0 text-sm text-content-muted">{s.partName}</span>}
+                        {s.type === 'OFF' && <span className="shrink-0 text-xs text-danger">휴무</span>}
+                        {s.type === 'EXTRA' && <span className="shrink-0 text-xs text-success">추가</span>}
+                        {profile && (
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              onClick={() => setMode({ kind: 'form', profile, shift: s })}
+                              className="text-content-subtle hover:text-content"
+                              aria-label="근무 수정"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              onClick={() => remove(s)}
+                              disabled={removeM.isPending}
+                              className="text-content-subtle hover:text-danger"
+                              aria-label="근무 삭제"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {s.type !== 'OFF' && s.clockIn && (
+                        <p className={`mt-1 text-xs ${isMissedClockOut(s, todayISO) ? 'text-danger' : 'text-content-subtle'}`}>
+                          {s.clockOut
+                            ? `실제 ${timeOf(s.clockIn)}~${timeOnDay(s.clockOut, s.workDate)} · ${fmtMinutes(s.workedMinutes)}`
+                            : `${timeOf(s.clockIn)} 출근 · ${isMissedClockOut(s, todayISO) ? '퇴근 누락' : '근무 중'}`}
+                        </p>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             )}
+
+            {profiles.length > 0 && (
+              <button
+                onClick={startAdd}
+                className="mt-3 inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary-hover"
+              >
+                <Plus size={16} /> 근무 추가
+              </button>
+            )}
+          </>
+        )}
+
+        {/* 매장 선택 (근무 중인 매장이 여러 곳일 때) */}
+        {mode.kind === 'pickStore' && (
+          <div>
+            <p className="mb-2 text-sm text-content-muted">어느 매장 근무를 추가할까요?</p>
+            <ul className="space-y-1.5">
+              {orderedProfiles.map((p) => (
+                <li key={p.employeeId}>
+                  <button
+                    onClick={() => setMode({ kind: 'form', profile: p })}
+                    className="w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-left text-sm text-content hover:border-primary"
+                  >
+                    {p.storeName}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* 근무 입력·수정 (그 매장의 내 근무로. 사장이어도 내 일정에서는 본인 근무만) */}
+        {mode.kind === 'form' && (
+          <>
+            <p className="mb-2 text-xs text-content-subtle">{mode.profile.storeName}</p>
+            <ShiftForm
+              key={mode.shift?.id ?? `new-${mode.profile.storeId}`}
+              storeId={mode.profile.storeId}
+              date={date}
+              shift={mode.shift}
+              isOwner={false}
+              myEmployeeId={mode.profile.employeeId}
+              onDone={() => setMode({ kind: 'view' })}
+            />
+          </>
+        )}
+      </div>
     </div>
   )
 }
