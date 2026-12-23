@@ -50,13 +50,6 @@ export default function RegisterPage() {
       <div className="w-full max-w-sm rounded-2xl bg-surface border border-border p-8">
         <h1 className="mb-6 text-center text-2xl font-bold text-content">회원가입</h1>
 
-        <KakaoLoginButton label="카카오로 시작하기" />
-        <div className="my-5 flex items-center gap-3 text-xs text-content-subtle">
-          <div className="h-px flex-1 bg-border" />
-          또는 이메일로 가입
-          <div className="h-px flex-1 bg-border" />
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* 역할 선택 */}
           <div className="flex gap-2">
@@ -116,6 +109,13 @@ export default function RegisterPage() {
             {loading ? '가입 중...' : '가입하기'}
           </button>
         </form>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-content-subtle">
+          <div className="h-px flex-1 bg-border" />
+          또는
+          <div className="h-px flex-1 bg-border" />
+        </div>
+        <KakaoLoginButton label="카카오로 시작하기" />
 
         <p className="mt-4 text-center text-sm text-content-muted">
           이미 계정이 있으신가요?{' '}
